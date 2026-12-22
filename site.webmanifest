@@ -1,11 +1,11 @@
 {
   "name": "Elevator Lobby",
   "short_name": "Elevator",
-  "description": "A playful elevator lobby scheduler with selectable dispatch algorithms.",
+  "description": "A living twenty-floor building with four lifts and twelve ways to run them.",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#1a1412",
-  "theme_color": "#1a1412",
+  "background_color": "#17100b",
+  "theme_color": "#17100b",
   "icons": [
     {
       "src": "assets/icon-192.png",

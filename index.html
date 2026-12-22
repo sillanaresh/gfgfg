@@ -1,135 +1,69 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="theme-color" content="#1a1412" />
-    <title>Elevator Lobby</title>
-    <link rel="icon" href="favicon.ico" sizes="any" />
-    <link rel="icon" type="image/png" href="assets/favicon-32.png" sizes="32x32" />
-    <link rel="icon" type="image/png" href="assets/favicon-16.png" sizes="16x16" />
-    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
-    <link rel="manifest" href="site.webmanifest" />
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body>
-    <div class="lobby">
-      <div class="lobby-floor-plaque" id="lobby-floor-plaque">10</div>
-      <div class="lift-wrap" id="lift-left">
-        <div class="lift-led">--</div>
-        <div class="lift-frame">
-          <div class="lift-interior"></div>
-          <div class="door door-left"></div>
-          <div class="door door-right"></div>
-        </div>
-      </div>
-      <div class="lift-wrap" id="lift-right">
-        <div class="lift-led">--</div>
-        <div class="lift-frame">
-          <div class="lift-interior"></div>
-          <div class="door door-left"></div>
-          <div class="door door-right"></div>
-        </div>
-      </div>
-      <div class="button" id="button">
-        <div class="btn-arrow btn-up" id="btn-up">▲</div>
-        <div class="btn-arrow btn-down" id="btn-down">▼</div>
-      </div>
-      <div class="character" id="character">
-        <canvas class="character-canvas" id="character-canvas" width="300" height="480"></canvas>
-      </div>
-      <div class="click-hint" id="click-hint" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 19 L3 7 L21 7 Z" fill="currentColor" />
-        </svg>
-      </div>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Elevator Lobby</title>
+  <meta name="description" content="A living twenty-floor building with four lifts, twelve ways to run them, and somewhere new behind every door.">
+  <meta name="theme-color" content="#17100b">
+  <meta property="og:title" content="Elevator Lobby">
+  <meta property="og:description" content="Twenty floors, four lifts, and a building full of people with somewhere to be.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://liftlobby-jet.vercel.app/">
+  <meta property="og:image" content="https://liftlobby-jet.vercel.app/assets/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="preload" href="assets/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="vendor/three.js">
+  <link rel="modulepreload" href="src/main.js">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="loading">
+  <canvas id="scene" tabindex="0" aria-label="The building. Click the floor to walk, drag to look around, scroll to move closer."></canvas>
+
+  <header id="place" aria-live="polite">
+    <span class="plate" id="plateNo">10</span>
+    <div><h1 id="placeName">Sky Lobby</h1><p id="placeLine"></p></div>
+  </header>
+
+  <div id="card" aria-hidden="true"><b></b><div><strong></strong><span></span></div></div>
+  <div id="bubble" role="status"></div>
+
+  <aside id="map" aria-label="Building map">
+    <div class="map-head"><span id="visited"></span></div>
+    <div id="mapGrid"></div>
+    <p id="mapNote"></p>
+  </aside>
+
+  <section id="act" aria-live="polite"></section>
+
+  <nav id="dock" aria-label="Views and settings">
+    <button id="bMap" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M7 21V4h10v17M4 21h16M10 8h1M13 8h1M10 12h1M13 12h1M10 16h1M13 16h1"/></svg><span>Floors</span></button>
+    <button id="bTower"><svg viewBox="0 0 24 24"><path d="M6 21V8l6-4 6 4v13M3 21h18M6 12h12M6 16.500h12"/></svg><span>Whole building</span></button>
+    <button id="bRide"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM12 3v18M8 10l1-1.500 1 1.500M14 14l1 1.500 1-1.500"/></svg><span>Follow a lift</span></button>
+    <button id="bAlgo" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M5 6h9M18 6h1M5 12h2M11 12h8M5 18h7M16 18h3"/><circle cx="16" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg><span id="algoLabel">Lift brain</span></button>
+    <button id="bScene" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/></svg><span id="clock">5:06 pm</span></button>
+    <button id="bSound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path class="waves" d="M15.500 9a4.200 4.200 0 010 6M18 6.500a8 8 0 010 11"/><path class="mute" d="M16 9.500l5 5M21 9.500l-5 5"/></svg><span>Sound</span></button>
+  </nav>
+
+  <aside id="panel" hidden aria-label="Settings"></aside>
+  <div id="tip" role="tooltip"></div>
+
+  <div id="cover">
+    <div class="cover-in">
+      <div class="led" aria-hidden="true"><i></i><b id="ledNo">1</b></div>
+      <h1>Elevator Lobby</h1>
+      <p id="coverLine">Twenty floors, four lifts, and a building full of people with somewhere to be.</p>
+      <button id="enter" disabled>Opening the doors</button>
+      <p class="fine" id="coverFine">Best with sound</p>
     </div>
-    <div class="settings">
-      <button class="settings-icon" id="settings-icon" title="Settings" aria-label="Settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
-          <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-        </svg>
-      </button>
-      <div class="settings-panel" id="settings-panel" hidden>
-        <h3>Scheduling Algorithm</h3>
-        <p class="settings-intro">Pick how the lobby decides which lift answers your call. Try each and watch the difference.</p>
-        <label class="algo-option">
-          <input type="radio" name="algo" value="nearest" checked />
-          <div>
-            <strong>Nearest idle</strong>
-            <span class="desc">Closest idle lift wins. Smart default.</span>
-          </div>
-        </label>
-        <label class="algo-option">
-          <input type="radio" name="algo" value="eta" />
-          <div>
-            <strong>Shortest ETA</strong>
-            <span class="desc">Fastest idle lift to the lobby.</span>
-          </div>
-        </label>
-        <label class="algo-option">
-          <input type="radio" name="algo" value="look" />
-          <div>
-            <strong>LOOK</strong>
-            <span class="desc">Elevator-style scan with a small direction bias.</span>
-          </div>
-        </label>
-        <label class="algo-option">
-          <input type="radio" name="algo" value="scan" />
-          <div>
-            <strong>SCAN</strong>
-            <span class="desc">Prefers the nearest eligible car along the shaft.</span>
-          </div>
-        </label>
-        <label class="algo-option">
-          <input type="radio" name="algo" value="destination" />
-          <div>
-            <strong>Destination dispatch</strong>
-            <span class="desc">Groups calls with a light home-floor preference.</span>
-          </div>
-        </label>
-        <label class="algo-option">
-          <input type="radio" name="algo" value="priority" />
-          <div>
-            <strong>Priority service</strong>
-            <span class="desc">Gives a slight preference to the priority car.</span>
-          </div>
-        </label>
-        <label class="algo-option">
-          <input type="radio" name="algo" value="energy" />
-          <div>
-            <strong>Energy saver</strong>
-            <span class="desc">Favors shorter, lower-energy movement.</span>
-          </div>
-        </label>
-        <label class="algo-option">
-          <input type="radio" name="algo" value="roundRobin" />
-          <div>
-            <strong>Round robin</strong>
-            <span class="desc">Alternates idle lifts to balance usage.</span>
-          </div>
-        </label>
-        <label class="algo-option">
-          <input type="radio" name="algo" value="random" />
-          <div>
-            <strong>Random</strong>
-            <span class="desc">Any idle lift, purely by chance.</span>
-          </div>
-        </label>
-        <label class="algo-option">
-          <input type="radio" name="algo" value="furthest" />
-          <div>
-            <strong>Furthest idle</strong>
-            <span class="desc">Worst possible pick. Feel the wait.</span>
-          </div>
-        </label>
-      </div>
-    </div>
-    <div class="edit-controls">
-      <button id="edit-copy" hidden>Copy Positions</button>
-    </div>
-    <div id="edit-overlay" hidden></div>
-    <script src="https://unpkg.com/@rive-app/canvas@2.17.3"></script>
-    <script src="app.js"></script>
-  </body>
+  </div>
+
+  <noscript><div class="noscript">This building runs on JavaScript. Please switch it on and come back.</div></noscript>
+  <script type="module" src="src/main.js"></script>
+</body>
 </html>

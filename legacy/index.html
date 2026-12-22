@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="theme-color" content="#1a1412" />
+    <title>Elevator Lobby</title>
+    <link rel="icon" href="../favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" href="../assets/favicon-32.png" sizes="32x32" />
+    <link rel="icon" type="image/png" href="../assets/favicon-16.png" sizes="16x16" />
+    <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="lobby">
+      <div class="lobby-floor-plaque" id="lobby-floor-plaque">10</div>
+      <div class="lift-wrap" id="lift-left">
+        <div class="lift-led">--</div>
+        <div class="lift-frame">
+          <div class="lift-interior"></div>
+          <div class="door door-left"></div>
+          <div class="door door-right"></div>
+        </div>
+      </div>
+      <div class="lift-wrap" id="lift-right">
+        <div class="lift-led">--</div>
+        <div class="lift-frame">
+          <div class="lift-interior"></div>
+          <div class="door door-left"></div>
+          <div class="door door-right"></div>
+        </div>
+      </div>
+      <div class="button" id="button">
+        <div class="btn-arrow btn-up" id="btn-up">▲</div>
+        <div class="btn-arrow btn-down" id="btn-down">▼</div>
+      </div>
+      <div class="character" id="character">
+        <canvas class="character-canvas" id="character-canvas" width="300" height="480"></canvas>
+      </div>
+      <div class="click-hint" id="click-hint" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 19 L3 7 L21 7 Z" fill="currentColor" />
+        </svg>
+      </div>
+    </div>
+    <div class="settings">
+      <button class="settings-icon" id="settings-icon" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+      <div class="settings-panel" id="settings-panel" hidden>
+        <h3>Scheduling Algorithm</h3>
+        <p class="settings-intro">Pick how the lobby decides which lift answers your call. Try each and watch the difference.</p>
+        <label class="algo-option">
+          <input type="radio" name="algo" value="nearest" checked />
+          <div>
+            <strong>Nearest idle</strong>
+            <span class="desc">Closest idle lift wins. Smart default.</span>
+          </div>
+        </label>
+        <label class="algo-option">
+          <input type="radio" name="algo" value="eta" />
+          <div>
+            <strong>Shortest ETA</strong>
+            <span class="desc">Fastest idle lift to the lobby.</span>
+          </div>
+        </label>
+        <label class="algo-option">
+          <input type="radio" name="algo" value="look" />
+          <div>
+            <strong>LOOK</strong>
+            <span class="desc">Elevator-style scan with a small direction bias.</span>
+          </div>
+        </label>
+        <label class="algo-option">
+          <input type="radio" name="algo" value="scan" />
+          <div>
+            <strong>SCAN</strong>
+            <span class="desc">Prefers the nearest eligible car along the shaft.</span>
+          </div>
+        </label>
+        <label class="algo-option">
+          <input type="radio" name="algo" value="destination" />
+          <div>
+            <strong>Destination dispatch</strong>
+            <span class="desc">Groups calls with a light home-floor preference.</span>
+          </div>
+        </label>
+        <label class="algo-option">
+          <input type="radio" name="algo" value="priority" />
+          <div>
+            <strong>Priority service</strong>
+            <span class="desc">Gives a slight preference to the priority car.</span>
+          </div>
+        </label>
+        <label class="algo-option">
+          <input type="radio" name="algo" value="energy" />
+          <div>
+            <strong>Energy saver</strong>
+            <span class="desc">Favors shorter, lower-energy movement.</span>
+          </div>
+        </label>
+        <label class="algo-option">
+          <input type="radio" name="algo" value="roundRobin" />
+          <div>
+            <strong>Round robin</strong>
+            <span class="desc">Alternates idle lifts to balance usage.</span>
+          </div>
+        </label>
+        <label class="algo-option">
+          <input type="radio" name="algo" value="random" />
+          <div>
+            <strong>Random</strong>
+            <span class="desc">Any idle lift, purely by chance.</span>
+          </div>
+        </label>
+        <label class="algo-option">
+          <input type="radio" name="algo" value="furthest" />
+          <div>
+            <strong>Furthest idle</strong>
+            <span class="desc">Worst possible pick. Feel the wait.</span>
+          </div>
+        </label>
+      </div>
+    </div>
+    <div class="edit-controls">
+      <button id="edit-copy" hidden>Copy Positions</button>
+    </div>
+    <div id="edit-overlay" hidden></div>
+    <script src="https://unpkg.com/@rive-app/canvas@2.17.3"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

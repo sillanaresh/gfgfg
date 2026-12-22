@@ -1,0 +1,13 @@
+{
+  "name": "elevator-lobby-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "vendor": "esbuild vendor-entry.js --bundle --format=esm --minify --alias:postprocessing=./postprocessing-stub.js --legal-comments=eof --outfile=../vendor/three.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0",
+    "n8ao": "2.1.2",
+    "three": "0.188.0"
+  }
+}
