@@ -1,0 +1,21 @@
+// node tools/optimize.mjs in.glb out.glb [--tex 1024] [--simplify 0.5] [--quality 82] [--keep]   (--keep: do not merge or drop nodes)
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { dedup, prune, weld, simplify, textureCompress, meshopt, resample, join } from '@gltf-transform/functions';
+import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
+import sharp from 'sharp';
+import { statSync } from 'node:fs';
+const [src, out, ...rest] = process.argv.slice(2);
+const opt = (k, d) => { const i = rest.indexOf('--' + k); return i < 0 ? d : rest[i + 1] ?? true; };
+await MeshoptEncoder.ready; await MeshoptDecoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+const doc = await io.read(src);
+const size = +opt('tex', 1024), ratio = opt('simplify', null), keep = rest.includes('--keep');
+const steps = [dedup(), resample(), prune({ keepLeaves: keep, keepAttributes: keep, keepExtras: true }), weld()];
+if (ratio) steps.push(simplify({ simplifier: MeshoptSimplifier, ratio: +ratio, error: 0.002 }));
+if (!keep) steps.push(join({ keepNamed: true }));
+steps.push(textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [size, size], quality: +opt('quality', 82) }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+await doc.transform(...steps);
+await io.write(out, doc);
+const tris = doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((n, p) => n + (p.getIndices()?.getCount() ?? p.getAttribute('POSITION').getCount()) / 3, 0);
+console.log(out, (statSync(src).size / 1e6).toFixed(2) + ' MB ->', (statSync(out).size / 1e6).toFixed(2) + ' MB', Math.round(tris), 'triangles');
