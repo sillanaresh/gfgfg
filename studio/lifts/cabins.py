@@ -35,8 +35,8 @@ if WHO == 'rani':
             for y0, y1 in ((.14, .20), (.86, 1.02), (1.94, 2.02), (HC - .10, HC - .02)): s.span('teakh', a + .034, b - .034, y0, y1, -.012, d - .001)
             field('teak', a + .034, b - .034, .20, .86, [(i, z + .004) for i, z in P])
             if over(k) is None: field('teak', a + .034, b - .034, 1.02, 1.94, [(i, z + .004) for i, z in P])
-            n = max(4, round((b - a) / .045)); s.span('black', a + .034, b - .034, 2.02, HC - .10, -.012, -.006, .001)      # pierced brass for the air: a row of little towers
-            for j in range(n): u = a + .034 + (b - a - .068) * (j + .5) / n; t = 1 - abs(j - (n - 1) / 2) / ((n - 1) / 2) * .6; s.span('brass', u - .013, u + .013, 2.024, 2.024 + (HC - 2.13) * t, -.004, .001, .001)
+            n = max(9, round((b - a) / .021)); s.span('black', a + .034, b - .034, 2.02, HC - .10, -.012, -.006, .001)      # pierced brass for the air: a row of little towers
+            for j in range(n): u = a + .034 + (b - a - .068) * (j + .5) / n; t = 1 - abs(j - (n - 1) / 2) / ((n - 1) / 2) * .6; s.span('brass', u - .0075, u + .0075, 2.024, 2.024 + (HC - 2.13) * t, -.005, .001, .001)
         s.span('teakh', cuts[0], cuts[-1], .0, .14, -.012, .018, .004); s.span('brass', cuts[0], cuts[-1], .012, .10, .017, .020, .001); s.span('teakh', cuts[0], cuts[-1], .925, .965, .010, .030, .008); s.span('teakh', cuts[0], cuts[-1], HC - .022, HC, -.012, .030, .008)
     panelled('back', [-A, -.47, .47, A], lambda k: 1 if k == 1 else None); panelled('left', [-D / 2 + T + .043, 0, D / 2 - T]); panelled('right', [-D / 2 + T, 0, D / 2 - T - .043])
     # The mirror, bevelled, with damp in its corners. One corner clip is newer than the others.
@@ -54,7 +54,7 @@ if WHO == 'rani':
     on('left'); s.sign('umbrella', (-.32, 1.53, .017), .19, right=(.9993, -.037, 0), up=(.037, .9993, 0), thick=.001, back='white')
     s.rod('brass', (.24, 1.74, .012), (.24, 1.74, .05), .006, 8); s.lathe('brass', (.24, 1.74, .05), [(0, .014), (.012, .010), (.014, 0), (0, -.002)][::-1], 12)
     # yesterday's paper, rolled, pushed behind the rail
-    s.on(); s.rod('white', (-A + .032, 1.00, -.05), (-A + .036, 1.27, -.075), .019, 10, .023)
+    s.on(); s.rod('paper', (-A + .032, 1.00, -.05), (-A + .036, 1.24, -.072), .015, 10, .018)
     # the panel: eight pushes, and under them the handle he actually uses
     on('front'); u = -(g + A) / 2; pw = .205; ph = pw * 640 / 300; yc = 1.30; s.span('teak', u - .118, u + .118, yc - .24, yc + .24, .0, .016, .004); s.sign('panelRani', (u, yc, .0215), pw, mat='signbrass', thick=.005, back='brass'); [s.screw('brass', (u + a * .090, yc + b * .206, .023), .0045) for a in (-1, 1) for b in (-1, 1)]
     info['buttons'] = buttons('panelRani', pw, (u, yc, .0227), [(c, 172, 64 + 50 * k) for k, c in enumerate('T654321G')], .0115); k = pw / 300; info['crank'] = [u, yc + (320 - 530) * k, .0227]; s.lathe('brass', (u, yc + (320 - 530) * k, .0227), [(0, .012), (.012, .012), (.020, .008), (.026, .004), (.028, 0)][::-1], 20)
@@ -65,7 +65,7 @@ if WHO == 'rani':
     floor('floorRani', A, ZB, D / 2 - .06); s.on(); s.span('brass', -g, g, -.03, .004, D / 2 - .065, D / 2, .002)
     # ceiling: painted boards, brown round the lamp from thirty years of bulbs
     n = 14; [s.span('ceiling', -A + 2 * A * k / n + .001, -A + 2 * A * (k + 1) / n - .001, HC, HC + .02, ZB, D / 2 - .01, .003) for k in range(n)]
-    s.lathe('brass', (0, HC, .0), [(.205, 0), (.205, -.012), (.185, -.020), (.0, -.021)], 32, 'y'); info['lamp'] = dict(kind='tower', at=[0, HC - .02, 0]); light = [(0, HC - .13, 0, .09)]
+    s.lathe('brass', (0, HC, .0), [(.178, 0), (.178, -.012), (.160, -.020), (.0, -.021)], 32, 'y'); info['lamp'] = dict(kind='tower', at=[0, HC - .02, 0]); light = [(0, HC - .13, 0, .09)]
     # caged fan, back corner
     f = (.66, HC - .23, ZB + .21); s.rod('brass', (f[0], HC, f[2]), (f[0], HC - .11, f[2]), .009, 8); s.lathe('black', (f[0], HC - .15, f[2]), [(0, .04), (.035, .035), (.042, 0), (.035, -.03), (0, -.035)], 14, 'y'); info['fan'] = dict(at=[f[0] - .035, f[1] + .03, f[2] + .06], r=.105, aim=[-.45, -.25, .85])
 elif WHO == 'moti':
@@ -131,7 +131,7 @@ for sg in (-1, 1):
 for z in (-.05, .05): o.span('iron', -W / 2 - .03, W / 2 + .03, H + .10, H + .22, z - .010, z + .010, .002)
 o.span('iron', -W / 2 - .03, W / 2 + .03, H + .20, H + .22, -.10, .10, .002); zz = max(zr, -D / 2 + .05)
 for sg in (-1, 1): o.bar('iron', (sg * (W / 2 + .017), H + .15, zz), (sg * (W / 2 + .017), H + .15, 0), .05, .012, (1, 0, 0))
-o.span('steel', -.13, .13, H + .215, H + .245, -.09, .09, .004); [o.rod('steel', (x, H + .24, 0), (x, H + .40, 0), .013, 8, .008) for x in (-.06, -.02, .02, .06)]; o.span('iron', -.10, .10, H, H + .10, -.10, .10, .004)
+o.span('steel', -.13, .13, H + .215, H + .245, -.09, .09, .004); [o.rod('steel', (0, H + .24, x), (0, H + .40, x), .012, 8, .008) for x in (-.039, -.013, .013, .039)]; o.span('iron', -.10, .10, H, H + .10, -.10, .10, .004)
 for z in (-.25, .25): o.span('iron', -W / 2 - .02, W / 2 + .02, -.22, -.135, z - .025, z + .025, .003)
 o.rod('steel', (.18, H, .22), (.18, H + .30, .22), .008, 6); o.rod('white', (.18, H + .30, .22), (.18, H + .38, .22), .028, 10, .03)                                      # inspection lamp
 info['hitch'] = H + .40; info['light'] = light

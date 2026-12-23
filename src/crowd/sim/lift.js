@@ -3,7 +3,7 @@
 import { LIFTS, FLOOR_Y, GATE_Z, STAIR, FLOORS } from '../../layout.js';
 import { findPath } from './path.js';
 import { setPath, wrap } from './move.js';
-import { SILL } from './space.js';
+import { SILL, onStairs } from './space.js';
 import { findPlace, shuffle, wayOut, doorOut, inCar, PLACES } from './cabin.js';
 import { go, face, reach, letGo, seconds, until, rise, gesture, bearing, stairs } from './tasks.js';
 
@@ -24,7 +24,7 @@ export function waitingSpot(sim, b, floor, i, { beside = false } = {}) {
     const d = Math.hypot(x - fx, z - GATE_Z), s = Math.abs(d - want) * 0.8 + crowd + Math.hypot(x - w.x, z - w.z) * 0.32 + (z < GATE_Z + 0.75 ? 0.25 : 0) + w.rng.next() * 0.3;
     if (!best || s < best.s) best = { x, z, s, floor };
   }
-  return best ?? { ...(sim.freeSpot(floor, w.x, w.z, r, { but: b, ok: (x, z) => !inTheWay(x, z, r) }) ?? w), floor };
+  const here = w.x > FROM - 0.2 && w.x < 3.8; return best ?? { ...(sim.freeSpot(floor, here ? w.x : fx, here ? w.z : -1.8, r, { but: b, within: 4, ok: (x, z) => x > FROM && x < 6.4 && !inTheWay(x, z, r) && !onStairs(floor, x, z) }) ?? { x: w.x, z: w.z }), floor };
 }
 
 const dial = (floor, i) => [LIFTS[i].x, FLOOR_Y[floor] + 2.45, GATE_Z + 0.05];
@@ -58,26 +58,28 @@ export function* lift(sim, b, floor, { out = false, ringOnly = false, patience =
   if (out) return { getOut: true };
   if (floor === b.floor) return true;
   const from = b.floor, dir = Math.sign(floor - from), start = sim.t, limit = patience ?? w.rng.range(26, 60) * (b.mood < -0.3 ? 0.7 : 1), able = w.cast.speed > 0.7 && b.carry !== 'tiffins' && b.carry !== 'trunk';
-  b.to = floor; let tries = 0;
-  if (Math.abs(w.z - GATE_Z) > 3 || w.x < -4.4 || w.x > 3.9) if (!(yield* go(sim, b, waitingSpot(sim, b, from, null), { turn: false, within: 0.5 })) && tries++ > 2) return false;
+  b.to = floor; let tries = 0, rung = null, got = 0;
+  // Nobody rings from inside a flat.
+  const near = () => w.x > FROM - 0.35 && w.x < 4.6 && w.z < -0.2 && Math.abs(w.z - GATE_Z) < 4;
+  while (!near()) { yield* go(sim, b, waitingSpot(sim, b, from, null), { turn: false, within: 0.4 }); if (!near()) { if (++tries > 5) return false; yield* seconds(sim, 1); } }
   while (true) {
     // Somebody has already rung for this way, and there are people round the bells: a nod is enough.
     const crowd = sim.people.filter((o) => o !== b && o.floor === from && o.waiting && o.waiting.dir === dir && !o.waiting.done).length;
     let i = null, hand = !(crowd >= 2 && w.rng.chance(0.75));
     if (hand) { i = yield* pressBell(sim, b, from, dir); if (i === null && tries++ < 3) { yield* seconds(sim, 0.5); if (!crowd) continue; } if (i === null) hand = false; }
-    const call = L.ring(from, dir, { who: b, to: floor, at: i ?? 1, quiet: !hand }); b.waiting = call;
+    const call = L.ring(from, dir, { who: b, to: floor, at: i ?? 1, quiet: !hand }); b.waiting = call; rung ??= sim.t;
     if (hand) { yield* seconds(sim, 0.22); } letGo(b); w.eyes = null;
     if (ringOnly) return call;
     let taken;
     try { taken = yield* wait(sim, b, call, start, able && Math.abs(floor - from) <= 2 ? limit : Infinity); }
     finally { if (b.waiting === call) b.waiting = null; if (!w.ride) L.cancel(call); }
     if (taken === 'stairs') { sim.stats.gaveup++; sim.bus.emit('gaveup', { body: b, call }); if (w.rng.chance(0.6)) { gesture(sim, b, 'no'); yield* seconds(sim, 0.8); } b.impatience *= 0.5; return yield* stairs(sim, b, floor); }
-    if (taken === 'in') break;
-    if (++tries > 12) return false;
+    if (taken === 'in') { got = sim.t; break; }
+    if (++tries > 12) { w.why = 'never got in'; return false; }
   }
-  const waited = sim.t - start;
-  if (!(yield* ride(sim, b, floor))) return false;
-  sim.stats.trips++; b.impatience = 0; sim.bus.emit('served', { body: b, wait: waited, ride: sim.t - start - waited });
+  const waited = got - rung;
+  if (!(yield* ride(sim, b, floor))) { w.why = 'left on the way'; return false; }
+  sim.stats.trips++; b.impatience = 0; sim.bus.emit('served', { body: b, wait: waited, ride: sim.t - got });
   return true;
 }
 

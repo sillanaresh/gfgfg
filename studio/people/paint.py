@@ -75,6 +75,7 @@ def eye(t, iris=(.17, .085, .045), white=(.80, .76, .70), vein=.5, old=0, seed=2
     d = t.Q / np.linalg.norm(t.Q, axis=1)[:, None]; a = np.arccos(np.clip(-d[:, 1], -1, 1)); phi = np.arctan2(d[:, 2], d[:, 0]); k = a / r; w = c3(*white); col = np.tile(w, (len(a), 1)); col = mix(col, w * c3(.92, .72, .60), ss(.6, 1.25, a) * .75 * warmth); col = mix(col, w * c3(.93, .86, .70), old * .6 * ss(1.4, .5, a))
     v = np.abs(np.sin(phi * 9 + M.noise3(t.Q, 160, seed) * 2.5)); col = mix(col, c3(.62, .22, .18), ss(.10, .0, v) * ss(.55, 1.2, a) * vein * .5); i = c3(*iris); rad = M.noise3(np.c_[np.cos(phi), np.sin(phi), k * .12] * 3.2, 3.5, seed, 3); ic = i * (1 + .55 * rad)[:, None]; ic = mix(ic, i * c3(2.3, 2.0, 1.6), np.exp(-((k - .52) / .16) ** 2) * (.45 + .35 * rad)); ic = mix(ic, i * .22, ss(.78, 1.0, k)); ic = mix(ic, c3(.012, .010, .010), ss(.42, .37, k))
     col = mix(ic, col, ss(.955, 1.05, k)); 
+    col = col * (1 - .42 * ss(.12, .75, d[:, 2]) - .14 * ss(.55, .95, np.abs(d[:, 0])))[:, None]
     if old: col = mix(col, c3(.48, .50, .52), np.exp(-((k - 1.0) / .07) ** 2) * old * .55)
     return col, np.full(len(a), .09), np.zeros(len(a))
 

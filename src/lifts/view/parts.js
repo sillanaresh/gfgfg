@@ -25,7 +25,7 @@ export function unpack(mesh) {
 }
 export async function load(assets, path) {
   const glb = await assets.glb(path), parts = {};
-  glb.scene.traverse((o) => { if (!o.isMesh) return; const [key, mat = o.material.name] = (o.userData.name ?? o.name).split('.'); (parts[key] ??= {})[mat] = unpack(o); });
+  glb.scene.traverse((o) => { if (!o.isMesh) return; const [key, mat = o.material.name] = (o.userData.name ?? o.parent?.userData?.name ?? o.name).replace(/_\d+$/, '').split('.'); (parts[key] ??= {})[mat] = unpack(o); });
   return parts;
 }
 export const merged = (list) => { const l = list.filter(Boolean); if (!l.length) return null; const keep = Object.keys(l[0].attributes).filter((k) => l.every((g) => g.attributes[k])); for (const g of l) for (const k of Object.keys(g.attributes)) if (!keep.includes(k)) g.deleteAttribute(k); return l.length === 1 ? l[0] : T.mergeGeometries(l); };

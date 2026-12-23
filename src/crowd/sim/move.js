@@ -33,7 +33,7 @@ function soften(sim, w, p) {
   }
 }
 
-export function setPath(b, points, opts) { const w = b.w; w.path = points ? measure(points, { side: 1.1, brake: 1.3, ...opts }) : null; w.at = 0; w.lag = 0; w.mark = 0; w.goal = points ? points[points.length - 1] : null; }
+export function setPath(b, points, opts) { const w = b.w; w.path = points ? measure(points, { side: 1.1, brake: 1.3, ...opts }) : null; w.at = 0; w.left = Infinity; w.lag = 0; w.mark = 0; w.goal = points ? points[points.length - 1] : null; }
 
 /** Sets the velocity b would like (px, pz). Returns metres still to go. */
 export function follow(sim, b, dt) {

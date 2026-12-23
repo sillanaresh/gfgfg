@@ -50,13 +50,15 @@ export class Crowd {
   put(b, floor, x, z) { const w = b.w; b.floor = floor; w.space = this.floors[floor]; w.x = w.wx = x; w.z = w.wz = z; w.vx = w.vz = 0; w.anchor = { x, z }; this.show(b); }
   remove(b) {
     const k = this.people.indexOf(b); if (k < 0) return;
-    this.drop(b); this.people.splice(k, 1); this.byId.delete(b.id); b.gone = true;
+    const { ride, seat } = b.w; this.drop(b); if (b.waiting) { this.lifts?.cancel(b.waiting); b.waiting = null; } if (ride) this.lifts?.leave(ride.i, b); if (seat?.m.takenBy === b) seat.m.takenBy = null;
+    for (const g of this.gates) { for (const s of [g.in, g.out, g.back, g.ask]) s.delete(b); if (g.token === b) g.token = null; if (g.hand === b) g.hand = null; }
+    this.people.splice(this.people.indexOf(b), 1); this.byId.delete(b.id); b.gone = true;
   }
   /** Lets go of everything b holds: its task, its claims, its place in a doorway. */
   drop(b) { const w = b.w; for (const j of [w.job, w.next]) if (j) { j.gen?.return?.(); j.done?.(false); } w.job = w.next = null; this.unclaim(b); for (const d of this.doorways) d.users.delete(b); }
   /** A mark by its id. The same id can be used on every landing, so the floor matters: `3/wait-1` or `wait-1` with the floor given. */
   mark(id, floor = null) { const [a, c] = String(id).split('/'); if (c !== undefined) return this.marks[+a]?.find((m) => m.id === c) ?? null; return (floor !== null && this.marks[floor].find((m) => m.id === id)) || this.marks.flat().find((m) => m.id === id) || null; }
-  tell(b, tasks) { return tell(this, b, tasks); }
+  tell(b, tasks, o) { return tell(this, b, tasks, o); }
   find(id) { return this.byId.get(id) ?? this.people.find((b) => b.who === id) ?? null; }
 
   /* who can touch whom */
@@ -144,10 +146,9 @@ export class Crowd {
     if (w.path) {
       w.idle = false;
       if (w.pause > 0) { w.pause -= dt; w.px = w.pz = 0; return; }
-      const hold = this.#doorway(b), left = follow(this, b, dt);
+      const hold = this.#doorway(b), left = w.left = follow(this, b, dt);
       if (hold) { const dx = hold.x - w.x, dz = hold.z - w.z, d = Math.hypot(dx, dz), v = d < 0.04 ? 0 : Math.min(w.top * 0.7, d * 2.2); w.px = d ? dx / d * v : 0; w.pz = d ? dz / d * v : 0; w.lag = 0; w.held = (w.held ?? 0) + dt; return; }
       if (w.at > w.mark + 0.1) { w.mark = w.at; w.lag = 0; } else w.lag += dt;
-      w.left = left;
       if (w.shuffling && (left < 0.04 || w.lag > 1.5)) { const p = w.ride?.place; setPath(b, null); w.shuffling = w.sideways = false; w.anchor = p ? { x: p.x, z: p.z } : { x: w.x, z: w.z }; }
       return;
     }

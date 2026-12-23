@@ -97,9 +97,9 @@ class Texels:
         im = np.zeros((s.size, s.size), 'f'); w = im.copy(); im[s.y, s.x] = a; w[s.y, s.x] = 1; return (ndimage.gaussian_filter(im, sigma) / np.maximum(ndimage.gaussian_filter(w, sigma), 1e-4))[s.y, s.x]
 
 def cavity(V, F, n):
-    """Curvature at two sizes, + in creases, - on ridges, roughly -1..1."""
+    """Curvature at two sizes, + in creases, - on ridges, roughly -1..1. Measured in real radii so coarse and fine meshes agree."""
     L = M.laplacian(F, len(V)); e = M.edges_of(F); el = np.zeros(len(V)); c = np.zeros(len(V)); l = np.linalg.norm(V[e[:, 0]] - V[e[:, 1]], axis=1); np.add.at(el, e[:, 0], l); np.add.at(el, e[:, 1], l); np.add.at(c, e.ravel(), 1); el /= np.maximum(c, 1)
-    k = ((L @ V - V) * n).sum(1) / np.maximum(el, 1e-5); return np.clip(M.smooth(k, L, 1) * 6, -1, 1), np.clip(M.smooth(k, L, 14) * 9, -1, 1)
+    k = ((L @ V - V) * n).sum(1) * 2 / np.maximum(el, 6e-4) ** 2; return np.clip(M.smooth(k, L, 1) / 260, -1, 1), np.clip(M.smooth(k, L, 14) / 90, -1, 1)
 
 def bake(parts, size=1024, ss=1, rays=44):
     R = size * ss; img = {'col': np.zeros((R, R, 4), 'f'), 'nrm': np.zeros((R, R, 3), 'f'), 'orm': np.zeros((R, R, 3), 'f')}; img['nrm'][:] = (.5, .5, 1); done = np.zeros((R, R), bool); tree = bvh(parts)

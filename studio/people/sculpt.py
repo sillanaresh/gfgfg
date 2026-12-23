@@ -12,6 +12,7 @@ LIPSIDE = S2.linear(S1.linear(RIG['Du'] - RIG['Dl']))      # > 0 belongs to the 
 _ear = lambda r: M.smooth(np.isin(np.arange(len(N)), np.unique(F2[REGION2 == r])).astype(float), LAP, 24, 1.0)
 EARL, EARR = _ear('earL'), _ear('earR')
 v3 = lambda a: np.array(a, float)
+ss_ = M.smoothstep
 bump = lambda t: np.where(t < 1, (1 - np.minimum(t, 1) ** 2) ** 2, 0)
 
 class Sculpt:
@@ -63,7 +64,7 @@ class Sculpt:
 HEAD = lambda: W2[:, rig.ID['head']] + W2[:, rig.ID['jaw']] + W2[:, rig.ID['eyeL']]
 
 def face(s, skull=(1, 1, 1), long=0, brow=0, browlow=0, forehead=0, temple=0, eye=1.0, open=0, tilt=0, apart=0, deep=0, hood=0, bag=0, nose=0, hump=0, bridge=0, nosew=0, tipw=0, tipdrop=0, nosefwd=0, nostril=0, bone=0, cheek=0, hollow=0,
-         jaw=0, chin=(0, 0), chinw=0, jowl=0, mouthw=0, lipup=0, liplow=0, mouthfwd=0, corner=0, ear=1.0, earout=0, lobe=0, neck=1.0, wattle=0, philtrum=0, muzzle=0):
+         jaw=0, chin=(0, 0), chinw=0, jowl=0, mouthw=0, lipup=0, liplow=0, mouthfwd=0, corner=0, ear=1.0, earout=0, lobe=0, neck=1.0, wattle=0, philtrum=0, muzzle=0, shut=0):
     """The face in plain words. Millimetres unless it is a factor. Positive means more of it."""
     c = v3([0, -.045, 1.55]); h = HEAD()[:, None]; k = v3(skull); s.P += h * (s.P - c) * (k - 1)
     for a in 'LR': s.eye[a] = c + (s.eye[a] - c) * k
@@ -99,8 +100,9 @@ def face(s, skull=(1, 1, 1), long=0, brow=0, browlow=0, forehead=0, temple=0, ey
     if mouthw: s.move((.0265, -.139, 1.484), (.014, .03, .012), (mouthw, mouthw * .25, 0))
     if corner: s.move((.0265, -.139, 1.484), (.013, .025, .010), (0, 0, corner))
     up, lo = M.smoothstep(.002, -.004, LIPSIDE), M.smoothstep(-.002, .004, LIPSIDE)
-    if lipup: s.move((0, -.156, 1.4895), (.026, .02, .0075), (0, -lipup * .8, lipup * .45), sym=False, mask=up)
-    if liplow: s.move((0, -.154, 1.4785), (.024, .02, .0085), (0, -liplow * .8, -liplow * .5), sym=False, mask=lo)
+    if lipup: s.move((0, -.156, 1.4895), (.026, .02, .0075), (0, -lipup * .8, lipup * .45), sym=False, mask=up * ss_(.0004, .0045, N[:, 2] - 1.4842))
+    if liplow: s.move((0, -.154, 1.4785), (.024, .02, .0085), (0, -liplow * .8, -liplow * .5), sym=False, mask=lo * ss_(.0004, .0045, 1.4838 - N[:, 2]))
+    if shut: s.move((0, -.150, 1.484), (.029, .03, .009), (0, 0, -shut), sym=False, mask=up).move((0, -.150, 1.484), (.029, .03, .009), (0, 0, shut), sym=False, mask=lo)
     if mouthfwd: s.move((0, -.154, 1.485), (.030, .03, .016), (0, -mouthfwd, 0), sym=False)
     if philtrum: s.line([(0, -.151, 1.506), (0, -.155, 1.4965)], 2.2, philtrum, ridge=.6, sym=False, taper=False)
     if ear != 1 or earout or lobe:
@@ -128,7 +130,7 @@ def wrinkles(s, brow=0, frown=0, crow=0, fold=0, mouth=0, under=0, neck=0, lip=0
         for x in (-.017, -.0115, -.006, .0055, .0105, .0165): s.line([(x, -.153, 1.4935), (x * 1.12, -.151, 1.5000)], 1.0, lip * .5, sym=False)
     return s
 
-def body(s, tall=1.0, legs=1.0, arms=1.0, shoulders=0, fat=0, belly=0, thin=0, hips=0, bust=0, hand=1.06, head=1.07, headonly=None, foot=1.04, muscle=0, stoop=0, limb=1.0, neckl=1.0):
+def body(s, tall=1.0, legs=1.0, arms=1.0, shoulders=0, fat=0, belly=0, thin=0, hips=0, bust=0, hand=1.06, head=1.07, headonly=None, foot=1.04, muscle=0, stoop=0, limb=1.0, neckl=1.0, drop=0):
     """Proportions. Bone segments are stretched along their length, so joints and skin move together."""
     J = s.joints(); I = rig.ID; W = W2; n = len(rig.NAMES); D = np.zeros((n, 3)); K = np.tile(np.eye(3), (n, 1, 1))
     def seg(names, along, across=1.0):
@@ -145,7 +147,7 @@ def body(s, tall=1.0, legs=1.0, arms=1.0, shoulders=0, fat=0, belly=0, thin=0, h
     for i in range(n):
         if par[i] >= 0:
             p = par[i]; J2[i] = J2[p] + K[p] @ (J[i] - J[p])
-            if rig.NAMES[i][:4] == 'uarm' and rig.NAMES[i][:5] != 'uarmT': J2[i][0] += np.sign(J[i][0]) * shoulders / 1000
+            if rig.NAMES[i][:4] == 'uarm' and rig.NAMES[i][:5] != 'uarmT': J2[i][0] += np.sign(J[i][0]) * shoulders / 1000; J2[i][2] -= drop / 1000
     P = np.zeros_like(s.P)
     for i in range(n):
         w = W[:, i]; k = w > 0; P[k] += w[k, None] * ((s.P[k] - J[i]) @ K[i].T + J2[i])

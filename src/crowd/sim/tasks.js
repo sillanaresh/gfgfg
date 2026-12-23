@@ -66,13 +66,13 @@ export function* go(sim, b, to, { gait = null, within = 0.05, turn = true, patie
   let spot = sim.isFree(to.floor, to.x, to.z, w.r, { but: b, room: 0.01 }) ? to : { ...to, ...(sim.freeSpot(to.floor, to.x, to.z, w.r, { but: b, within: 1.6 }) ?? {}) };
   const mine = sim.claim(b, spot.floor, spot.x, spot.z);
   try {
-    let path = plan(sim, b, spot, { avoid: false }); if (!path) { path = plan(sim, b, spot, { avoid: true }); if (!path) return false; }
+    let path = plan(sim, b, spot, { avoid: false }); if (!path) { path = plan(sim, b, spot, { avoid: true }); if (!path) { w.why = 'no way'; return false; } }
     setPath(b, path, done ? { stop: false } : {}); w.fresh = true;
     let tries = 0, end = sim.t + patience + w.path.length / w.top * 1.6;
     w.held = 0;
     while (true) {
       yield;
-      if (!w.path) return false;
+      if (!w.path) { w.why = 'lost'; return false; }
       if (done?.()) return true;
       if (w.left < within || (w.left < 0.16 && b.speed < 0.05 && w.lag > 0.4)) break;
       if (w.lag > (tries ? 1.1 : 0.9)) {
@@ -84,7 +84,7 @@ export function* go(sim, b, to, { gait = null, within = 0.05, turn = true, patie
         path = plan(sim, b, spot, { avoid: true }) ?? plan(sim, b, spot);
         if (path) { setPath(b, path, done ? { stop: false } : {}); w.fresh = true; }
       }
-      if (sim.t - w.held > end) return false;
+      if (sim.t - w.held > end) { w.why = 'too long'; return false; }
     }
   } finally { setPath(b, null); w.anchor = { x: w.x, z: w.z }; w.sideways = false; if (w.path === null) sim.unclaim(b); }
   if (turn && to.ry != null) yield* face(sim, b, to.ry);

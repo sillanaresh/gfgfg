@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, DT } from '../src/crowd/sim/headless.js';
-import { Audit } from '../src/crowd/sim/audit.js';
+import { Audit, depth } from '../src/crowd/sim/audit.js';
 import { Rng } from '../src/crowd/sim/rng.js';
 import { findPath } from '../src/crowd/sim/path.js';
 import { plan } from '../src/crowd/sim/move.js';
@@ -37,11 +37,21 @@ test('every door opens onto level floor that can be reached', async () => {
   const { crowd: c, cast } = await makeWorld(), broad = Math.max(...Object.values(cast).map((k) => k.radius));
   for (let f = 0; f < FLOORS; f++) for (const side of ['west', 'east']) {
     const d = DOORS[side], z = (d.z0 + d.z1) / 2, s = c.floors[f], out = side === 'west' ? 1 : -1;
-    for (let k = -0.7; k <= 0.7; k += 0.05) { assert.equal(s.height(d.x + k, z), 0, `floor ${f} ${side}: not level ${k.toFixed(2)} m from the door`); assert.ok(s.exact(d.x + k, z) > broad, `floor ${f} ${side}: ${c.floors[f].near(d.x + k, z).map((q) => q.id)} in the doorway`); }
+    for (let k = -0.7; k <= 0.7; k += 0.05) { assert.equal(s.height(d.x + k, z), 0, `floor ${f} ${side}: not level ${k.toFixed(2)} m from the door`); const hit = s.near(d.x + k, z).filter((q) => q.y0 < 1.6 && q.y1 > 0.07 && depth({ ...q, w: q.hx * 2, d: q.hz * 2 }, d.x + k, z, broad) > 0).map((q) => q.id); assert.deepEqual(hit, [], `floor ${f} ${side}: ${hit} in the doorway`); }
     assert.ok(findPath(s, broad, { x: -0.3, z: -1.6 }, { x: d.x - out * 0.6, z }), `floor ${f} ${side}: no way in from the landing`);
   }
   assert.ok(Math.abs(c.floors[0].height(ENTRANCE.x, 1.4) - STREET.pavementY) < 1e-9);
   assert.ok(findPath(c.floors[0], broad, { x: ENTRANCE.x, z: 2 }, { x: -0.3, z: -1.6 }), 'no way in from the street');
+});
+
+test('everybody can open every door, go in, and come out again', async () => {
+  const w = await makeWorld({ seed: 3 }), c = w.crowd, out = [];
+  for (let f = 0; f < FLOORS; f++) for (const [side, who] of [['west', 'guestm'], ['east', 'officer']]) {
+    const d = DOORS[side], z = (d.z0 + d.z1) / 2, dir = side === 'west' ? -1 : 1, b = c.spawn({ who, id: `${f}${side}`, floor: f, at: { x: d.x - dir * 1.8, z: -1.2 } }), home = { x: b.pos[0], z: b.pos[2] };
+    const inside = c.freeSpot(f, d.x + dir * 2, z - 1, b.w.r, { but: b, within: 3 }); c.tell(b, [{ go: inside }, { stand: 3 }, { go: home }]).then((ok) => out.push(ok && b.id));
+  }
+  for (let k = 0; k < 45 / DT && out.length < 16; k++) { w.step(); await beat(); }
+  clean(w, 'doors'); assert.equal(out.filter(Boolean).length, 16, `only ${out}`);
 });
 
 test('from the street everybody can reach every storey, every bell and every place marked for standing', async () => {

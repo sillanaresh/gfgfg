@@ -8,6 +8,8 @@ import { mergeFloors } from './sim/merge.js';
 import { Crowd } from './sim/crowd.js';
 import { gesture, reach, letGo } from './sim/tasks.js';
 import { treadHeight } from './sim/space.js';
+import { rush } from './sim/rush.js';
+import { Days } from './sim/days.js';
 import { makePlayer } from './player.js';
 import { makePick } from './pick.js';
 
@@ -19,6 +21,7 @@ export async function create(ctx) {
   const floors = mergeFloors(shell, rooms), lifts = complete(ctx.lifts);
   const sim = new Crowd({ floors, extra: ctx.lifts?.solids, cast, lifts, bus, seed: +(params.get('seed') ?? 1978) }); sim.gestures = gestures;
   sim.onDoor = (d) => { const D = ctx.building?.door?.(d.f, d.side); if (D) D.open = d.open; }; for (const d of sim.doorways) sim.onDoor(d);
+  const days = new Days(sim, { hour: () => ctx.env?.hour ?? 11 }); let shift = null;
   const player = sim.spawn({ who: 'kittu', id: 'kittu', floor: 0, at: { x: -1.4, z: -2.2, ry: 0.4 } });
   const api = {
     sim, people: sim.people, player, floors,
@@ -29,12 +32,19 @@ export async function create(ctx) {
     /** The next person to leave a lift walks off without shutting the gate. A body, an id, or true for anybody. */
     forgetGate(who = true) { sim.forget = who?.id ?? who; },
     step(dt) { player_.step(dt); sim.step(dt); },
-    life() {}, rush() {},
+    /** Ordinary days: residents, visitors, the dabbawala at half past twelve. On and off at a cut: people are put in place and taken away at once. */
+    life(on = true, { people = +(params.get('people') ?? 30) } = {}) { if (!on) return days.stop(); shift?.stop(); shift = null; days.most = people; days.start(); },
+    /** A shift. `pattern` is a name from `lifts.patterns` or a list of { t, from, to, kind }. → { list, over: promise, result(), stop() }. For a cut as well. */
+    rush(pattern = 'school', { seconds = 90, seed = 1 } = {}) { days.stop(); shift?.stop(); const trips = Array.isArray(pattern) ? pattern : lifts.makeTrips(pattern, { seconds, seed }); return shift = rush(sim, trips, { name: Array.isArray(pattern) ? 'rush' : pattern, seed }); },
+    get shift() { return shift; },
+    /** Someone the story wants to itself, even when it is not telling them anything. */
+    hold(b, on = true) { b.held = on; },
   };
   const player_ = makePlayer(ctx, sim, player);
   Object.assign(api, player_.api);
   api.pick = makePick(ctx, sim);
   if (params.get('debug')?.split(',').includes('space')) { const { overlay } = await import('./debug.js'); const o = overlay(ctx, sim, floors); api.late = () => o.update(clock); api.audit = o.audit; }
+  if (params.has('life')) api.life(true); if (params.has('rush')) setTimeout(() => api.rush(params.get('rush') || 'school'));
   if (params.has('mill')) mill(sim, +params.get('mill') || 20);
   return api;
 }

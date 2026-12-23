@@ -112,7 +112,8 @@ crack('crackA', 240, 300, 5); crack('crackB', 300, 200, 9); crack('crackC', 200,
 c = Card(260, 340, '#d9c8a0'); c.rect(0, 0, 260, 340, fill='#c8a03a'); c.ring(130, 130, 84, fill='#a8382f'); c.rect(60, 120, 200, 236, fill='#1f3f4e'); c.ring(130, 112, 46, fill='#d79a6b'); c.d.pieslice([84 * SS, 60 * SS, 176 * SS, 150 * SS], 180, 360, fill='#1c1512'); c.text(130, 262, 'DO RAASTE', 'RozhaOne', 44, '#7a1f1a'); c.text(130, 304, 'दो रास्ते नहीं' , 'YatraOne', 25, K); im = c; a = np.asarray(c.im.resize((260, 340)), float); n = cloud(340, 260, 26, 71) + .15 * cloud(340, 260, 3, 72); a[..., 3] *= np.clip((.80 - n) * 30, 0, 1); a[..., :3] = a[..., :3] * .8 + 38; items.append(('bill', Image.fromarray(a.clip(0, 255).astype(np.uint8))))
 c = Card(330, 200, '#5d4a35'); [c.line([(x, 0), (x, 200)], '#6d573f', 2) for x in range(0, 330, 6)]; c.rect(14, 14, 315, 185, line='#3a2c1f', width=5); c.text(165, 100, 'WELCOME', 'Oswaldwght500', 50, '#2c2017'); put('mat', c, .8, .35, .3)
 
-def pack(size=2048, pad=5):
+def pack(size=2048, pad=4, k0=.88):
+    global items; items = [(n, im.resize((round(im.width * k0), round(im.height * k0)), Image.LANCZOS)) for n, im in items]
     out = Image.new('RGBA', (size, size)); x = y = row = 0; rects = {}
     for n, im in sorted(items, key=lambda e: -e[1].height):
         w, h = im.size

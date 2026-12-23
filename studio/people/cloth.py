@@ -82,11 +82,16 @@ def along(a, b, Q): a, b = S.RIG['J'][I[a]], S.RIG['J'][I[b]]; u = b - a; return
 arm = lambda n: W1[:, [I[n + 'L'], I[n + 'R']]].sum(1)
 ARMW = sum(W1[:, i] for i, n in enumerate(rig.NAMES) if n[:-1] in ('uarm', 'uarmT', 'farm', 'farmT', 'hand') or n[:-2] in rig.FING); LEGW = sum(W1[:, i] for i, n in enumerate(rig.NAMES) if n[:-1] in ('thigh', 'shin', 'foot', 'toe'))
 
-def top_field(sleeve=.55, neck=1.372, neckv=.0, hem=.80, wide=.075, slope=.55):
+def crew(Q, front=-.040, back=.020, side=.060):
+    """Round neckline: a tilted cut from the pit of the throat to the nape, heights measured from the neck joint. Above 0 is cloth."""
+    x, y, z = np.asarray(Q).T; j = S.RIG['J'][I['neck']]; return j[2] + front + np.clip((y + .068) / .105, -.3, 1.1) * (back - front) + np.maximum(0, np.abs(x) - side) * .7 - z
+
+def top_field(sleeve=.55, neck=1.372, neckv=.0, hem=.80, wide=.075, slope=.55, round_=None):
     """Where a shirt covers the body: sleeve = how far down the arm (1 = elbow, 2 = wrist), hem height, neck hole."""
     side = N1[:, 0] > 0; t = np.where(side, along('uarmL', 'farmL', N1), along('uarmR', 'farmR', N1)); t2 = 1 + np.where(side, along('farmL', 'handL', N1), along('farmR', 'handR', N1)); isarm = ARMW > .5
     a = np.where(isarm & (np.abs(N1[:, 0]) > .2), sleeve - np.where((t > 1) | (t2 > 1.02), np.maximum(t2, t * .2), t), 1) * .26
     x, y, z = N1.T; r = np.hypot(x / 1.0, (y + .012 + (z - neck) * .55) / .95); cyl = np.where(z > neck - .09, r - wide - (z - neck) * -.35, 1); nk = np.where(z > neck + .05, -1, np.maximum(cyl, neck - neckv * np.maximum(0, -(y + .02)) / .07 - z + np.abs(x) * 0 - (y + .01) * -slope * .5))
+    if round_ is not None: nk = np.where(isarm & (np.abs(x) > .2), 1, crew(N1, *round_))
     leg = z - hem; leg = np.where(isarm & (np.abs(x) > .2), 1, leg)
     return np.minimum(np.minimum(a, nk), leg)
 

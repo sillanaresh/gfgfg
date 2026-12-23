@@ -57,7 +57,7 @@ save(np.repeat(a[..., None], 3, 2), 'numbers', 80)
 
 # ---- tiles
 t = load('pht_teak_veneer/diff.jpg', 1024).transpose(1, 0, 2); L = lum(t); L = (L - L.mean()) / L.std(); n = noise(1024, 1024, 260, 4)      # grain runs upright
-teak = mix(col('#8a5230')[None, None] * np.ones_like(t), col('#4a2714')[None, None] * np.ones_like(t), step(-1.6, 1.4, -L)); teak *= (.86 + .3 * n)[..., None]; pores = scratches(1024, 2600, 6, 22, 1, 1.5708); teak *= (1 - .3 * pores)[..., None]
+teak = mix(col('#74452a')[None, None] * np.ones_like(t), col('#3d2114')[None, None] * np.ones_like(t), np.clip(.30 + .16 * -L, 0, 1)); teak *= (.80 + .36 * n)[..., None]; pores = scratches(1024, 2600, 6, 22, 1, 1.5708); teak *= (1 - .3 * pores)[..., None]
 save(teak, 'teak', 80)
 def normal(hgt, k):
     dx = (np.roll(hgt, -1, 1) - np.roll(hgt, 1, 1)) * k; dy = (np.roll(hgt, -1, 0) - np.roll(hgt, 1, 0)) * k; z = np.ones_like(dx); l = np.sqrt(dx * dx + dy * dy + 1); return np.stack([-dx / l, dy / l, z / l], -1) * .5 + .5
@@ -73,7 +73,6 @@ save(np.stack([np.clip(s1 + .5 * s2, 0, 1), rough, step(.42, .75, n1 * .6 + n2 *
 n1, n2, n3 = noise(f, f, 90, 5), noise(f, f, 22, 4), noise(f, f, 5, 2); chip = step(.70, .725, n2 * .7 + n3 * .3); lead = step(.665, .695, n2 * .7 + n3 * .3)
 iron = np.ones((f, f, 3), np.float32) * col('#2b3a36') * (.8 + .4 * n1)[..., None]; iron = mix(iron, col('#6b3527') * (.7 + .6 * n3)[..., None], lead * .75); iron = mix(iron, col('#4b3a32') * (.6 + .7 * n3)[..., None], chip); iron = mix(iron, iron + .10, s2 * .5)
 save(iron, 'iron', 80)
-save(normal((n1 * .5 + n3 * .35 - chip * .5 - lead * .2), 1.5), 'iron_n', 78)
 # Board-marked concrete behind the plaster, greasy, streaked.
 c = load('pht_scuffed_cement/diff.jpg', 1024); L = lum(c); L = (L - L.mean()) / (L.std() + 1e-6); n1, n2 = noise(1024, 1024, 300, 5), noise(1024, 1024, 60, 4)
 board = np.zeros((1024, 1024), np.float32); ys = np.arange(1024)

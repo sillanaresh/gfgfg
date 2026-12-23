@@ -27,6 +27,12 @@ def mesh(bpy, name, m, mat):
     at = me.color_attributes.new('col', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', np.c_[col, np.ones(n)].astype('f4').ravel())
     me.polygons.foreach_set('use_smooth', np.zeros(t, bool)); me.validate(); ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); me.materials.append(mat); return ob
 
+def parts(m):
+    """Splits off what shines, so a globe does not shut in its own lamp."""
+    g = m['layer'][m['idx'][:, 0]] >= 40
+    return [(m if not g.any() else {**m, 'idx': m['idx'][~g]}, False)] + ([({**m, 'idx': m['idx'][g]}, True)] if g.any() else [])
+def unseen(o): [setattr(o, v, False) for v in ('visible_diffuse', 'visible_glossy', 'visible_transmission', 'visible_shadow', 'visible_volume_scatter')]
+
 def material(bpy, name, image=None, clear=False):
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); out = nt.nodes.new('ShaderNodeOutputMaterial'); a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'col'; s = nt.nodes.new('ShaderNodeBsdfTransparent' if clear else 'ShaderNodeBsdfDiffuse'); nt.links.new(a.outputs[0], s.inputs[0]); nt.links.new(s.outputs[0], out.inputs[0])
     if image: t = nt.nodes.new('ShaderNodeTexImage'); t.image = image; nt.nodes.active = t; t.select = True
@@ -70,9 +76,10 @@ def bake(names, passes):
     for key, m in list(model.items()) + rooms.models():
         a, g = str(key[0]), key[1]
         if g in ('glass', 'frost') or g.startswith('wed'): continue
-        o = mesh(bpy, f'{a}/{g}', m, clear if g == 'stained' else plain); o['a'], o['g'] = a, g; obs[(a, g)] = o
-        if g == 'decal' or g.startswith('decal'):
-            for v in ('visible_diffuse', 'visible_glossy', 'visible_transmission', 'visible_shadow', 'visible_volume_scatter'): setattr(o, v, False)
+        if a == 'doors': continue
+        for q, shines in parts(m):
+            o = mesh(bpy, f'{a}/{g}', q, clear if g == 'stained' else plain); obs[(a, g + ('*' if shines else ''))] = o
+            if shines or g.startswith('decal'): unseen(o)
     ground = bpy.data.meshes.new('ground'); ground.from_pydata([(-60, -80, -.47), (60, -80, -.47), (60, -.3, -.47), (-60, -.3, -.47), (-60, 6.6, -1), (60, 6.6, -1), (60, 60, -1), (-60, 60, -1)], [], [(0, 1, 2, 3), (4, 5, 6, 7)]); gm = bpy.data.materials.new('ground'); gm.use_nodes = True; gm.node_tree.nodes['Principled BSDF'].inputs[0].default_value = (.2, .2, .19, 1); gm.node_tree.nodes['Principled BSDF'].inputs[1].default_value = 0; ground.materials.append(gm); sc.collection.objects.link(bpy.data.objects.new('ground', ground))
     sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sun.data.energy = math.pi; sun.data.angle = .02
     from mathutils import Vector

@@ -137,7 +137,6 @@ def signs(k, f):
     if f < 7 and f != 2: k.decal(f'name{f}e', B.SEX, 1.62, -.20 if f else -.21, min([.36, .36, .2, .3, .24, .26, .33][f], .36), '-x', spin=[0, .01, 0, .03, 0, -.06, 0][f])
     k.decal('gates', B.COLS[1][0] + .205, 1.62 if f % 2 else 1.56, z, .30, spin=.01 * (f % 3 - 1)) if f % 3 != 2 else k.decal('gates', B.COLS[2][0] + .255, 1.6, z, .34, spin=-.015)
     if f in (1, 4): k.decal('spit', B.SX + B.PART + .001, 1.75, -4.75, .42, '+x')
-    for n, (a, b) in enumerate([('patchA', 'crackA'), ('crackB', 'patchB'), ('patchC', 'crackC'), ('patchB', 'crackB'), ('crackA', 'patchA'), ('stainB', 'crackC'), ('patchC', 'stainB'), ('patchA', 'crackB')][f]): pass
     P = ['patchA', 'patchB', 'patchC']; Q = ['crackA', 'crackB', 'crackC']
     k.decal(P[f % 3], x, .55 + .5 * q.random(), -.6 - .5 * q.random() if f in (4, 7) else -3.2, .5 + .3 * q.random(), '+x', spin=q.random() * 6); k.decal(Q[f % 3], x, H - .75, -3.3 + .5 * q.random(), .55, '+x', spin=q.random() * .8); k.decal(Q[(f + 1) % 3], B.SEX, 2.2 if f else 2.6, -3.2 - q.random(), .6, '-x', spin=q.random()); k.decal(P[(f + 1) % 3], B.SEX, B.rise(f) / 2 + .9 if f < 7 else 1.2, -5.6, .55, '-x', spin=q.random() * 6)
     k.decal('stainA', -3 + 5 * q.random(), H, -1.2 - 2 * q.random(), 1.1 + .5 * q.random(), '-y', spin=q.random() * 6); k.decal('stainB', 5.0 + q.random(), H, -.8, .7, '-y'); k.decal(Q[f % 3], -1 + 3 * q.random(), H, -2.6, .9, '-y', spin=q.random() * 6); k.decal(Q[(f + 2) % 3], 1 - 3 * q.random(), 0, -1.4, .8, '+y', spin=q.random() * 6, tint='#5a5046')
@@ -162,8 +161,14 @@ def leaf_door(k):
         for z in (T, -T): s_ = 1 if z > 0 else -1; k.lathe(W - .055, .98, z if s_ > 0 else z - .055, [(.026, 0), (.026, .004), (.010, .010), (.010, .03), (.026, .038), (.026, .052), (0, .056)] if s_ > 0 else [(0, 0), (.026, .004), (.026, .018), (.010, .026), (.010, .045), (.026, .051), (.026, .055)], 'brass', C.BRASS, 14, axis='z')
         k.box(W / 2 - .12, W / 2 + .12, .945, 1.005, T, T + .006, 'brass', C.BRASS, bevel=.003); k.box(W / 2 - .09, W / 2 + .09, .968, .980, T + .006, T + .009, 'iron', '#0e0c0b'); k.box(W - .07, W - .035, 1.36, 1.44, T, T + .008, 'brass', C.BRASS, bevel=.003); k.box(-.004, W, .02, .16, T, T + .003, 'brass', '#a5854c', 'xXyYZ')
         k.tube([(W / 2, 1.60, T), (W / 2, 1.60, T + .04), (W / 2, 1.57, T + .045)], .008, 'brass', C.BRASS); a = np.linspace(0, 2 * math.pi, 15); k.tube([(W / 2 + .04 * math.sin(t), 1.53 + .04 * math.cos(t), T + .03) for t in a], .007, 'brass', C.BRASS, sides=6, closed=True)
+def live(k):
+    """Things the game moves: the lobby fan and the needles on the indicator board. Each is centred on its own axle."""
+    k.at(); k.frame(); k.into('doors', 'fan'); k.lathe(0, 0, 0, [(0, -.12), (.05, -.115), (.11, -.07), (.12, -.02), (.11, .03), (.05, .06), (.02, .08), (0, .08)], 'iron', '#d6cfba', 20, hard=60); k.lathe(0, 0, 0, [(.121, -.03), (.123, -.02), (.121, -.01)], 'brass', C.BRASS, 20)
+    for i in range(3): k.frame(Rz(i * 2.0944) @ tilt('x', 0)); k.box(.10, .24, -.03, -.02, -.018, .018, 'iron', '#8f8a78', bevel=.003); P = np.stack([np.stack([[x, -.028 + .10 * (z - .0) * (1 - .4 * x), z * (.9 + .25 * math.sin(x * 3))] for x in np.linspace(.2, .68, 6)]) for z in (-.065, 0, .065)]); k.grid(P[::-1], 'iron', '#d6cfba'); k.grid(P - [0, .004, 0], 'iron', '#b8b19c')
+    k.frame(); k.into('doors', 'rod'); k.tube([(0, .07, 0), (0, .95, 0)], .012, 'iron', '#d6cfba'); k.lathe(0, .10, 0, [(.02, 0), (.045, .02), (.05, .06), (.013, .08)], 'iron', '#d6cfba', 14)
+    k.into('doors', 'needle'); k.fan([(-.006, -.02, 0), (.006, -.02, 0), (.0025, .115, 0), (-.0025, .115, 0)], 'iron', '#1c1410', (0, 0, 1)); k.lathe(0, 0, -.001, [(0, .006), (.012, .004), (.013, 0)][::-1], 'brass', C.BRASS, 12, axis='z')
 def build(k):
     for f in range(8): k.at(0, B.FLOOR_Y[f], 0); k.frame(); lamp(k, f); wiring(k, f); signs(k, f); on_floor(k, f)
     k.at(0, 0, 0); lobby(k); k.into('facade', 'facade'); k.decal('inlay', B.ENTRANCE['x'], -.004, .50, 1.25, '+y'); k.decal('bill', 12.2, 1.25 if False else 1.2, .25, .5, spin=.04) if False else None
     for f in (2, 5): k.at(0, B.FLOOR_Y[f], 0); 
-    orig = k.into; k.into = lambda a, g: (k.at(0, B.FLOOR_Y[a], 0), orig(a, g))[1]; buckets(k); k.into = orig; k.at(); leaf_door(k)
+    orig = k.into; k.into = lambda a, g: (k.at(0, B.FLOOR_Y[a], 0), orig(a, g))[1]; buckets(k); k.into = orig; k.at(); leaf_door(k); live(k)

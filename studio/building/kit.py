@@ -45,6 +45,8 @@ class Kit:
         if isinstance(layer, str): layer = LY.ID[layer]
         t = rgb(tint) if isinstance(tint, str) else np.asarray(tint, float)
         T = np.broadcast_to(t, (len(P), 3)) if t.ndim == 1 else t.reshape(-1, 3)
+        uv = np.asarray(uv, float).reshape(-1, 2)
+        if layer or not self.key[1].startswith('decal'): uv = uv - np.floor(uv.min(0))
         idx = np.asarray(idx, np.int64).reshape(-1, 3)
         if flip: idx = idx[:, ::-1]
         self.parts[self.key].append(dict(P=P + self.off, N=unit(N), uv=np.asarray(uv, float).reshape(-1, 2), luv=np.asarray(luv, float).reshape(-1, 2), chart=np.full(len(P), chart),
@@ -322,6 +324,7 @@ def tidy(m):
     keep = np.unique(idx); remap = np.zeros(len(first), np.int64); remap[keep] = np.arange(len(keep)); sel = first[keep]
     return {**{q: m[q][sel] for q in ('P', 'N', 'uv', 'luv', 'tint', 'layer')}, 'idx': remap[idx]}
 
+UVMAX = 24   # texture coordinates are stored as 0..1 of this
 def write_glb(path, meshes):
     """meshes: {name: dict(P, N, uv, luv, tint, layer, idx, extras)}. COLOR_0 is the square root of the tint, with the material number in alpha."""
     acc, views, blob, nodes, ms = [], [], bytearray(), [], []
@@ -333,9 +336,10 @@ def write_glb(path, meshes):
         if mm: d['min'], d['max'] = a.min(0).tolist(), a.max(0).tolist()
         acc.append(d); return len(acc) - 1
     for name, m in meshes.items():
+        assert 'decal' in name or m['uv'].max() <= UVMAX, (name, m['uv'].max())
         col = np.concatenate([np.round(np.sqrt(np.clip(m['tint'], 0, 1)) * 255), m['layer'][:, None]], 1).astype(np.uint8)
-        at = dict(POSITION=put(m['P'].astype('<f4'), 5126, 'VEC3', 34962, mm=True), NORMAL=put(m['N'].astype('<f4'), 5126, 'VEC3', 34962), TEXCOORD_0=put(m['uv'].astype('<f4'), 5126, 'VEC2', 34962),
-                  TEXCOORD_1=put(np.stack([m['luv'][:, 0], 1 - m['luv'][:, 1]], 1).astype('<f4'), 5126, 'VEC2', 34962), COLOR_0=put(col, 5121, 'VEC4', 34962, True))
+        at = dict(POSITION=put(m['P'].astype('<f4'), 5126, 'VEC3', 34962, mm=True), NORMAL=put(m['N'].astype('<f4'), 5126, 'VEC3', 34962), TEXCOORD_0=put(np.round(np.clip(m['uv'] / (1 if 'decal' in name else UVMAX), 0, 1) * 65535).astype('<u2'), 5123, 'VEC2', 34962, True),
+                  TEXCOORD_1=put(np.round(np.stack([m['luv'][:, 0], 1 - m['luv'][:, 1]], 1) * 65535).astype('<u2'), 5123, 'VEC2', 34962, True), COLOR_0=put(col, 5121, 'VEC4', 34962, True))
         big = len(m['P']) > 65535; i = put(m['idx'].ravel().astype('<u4' if big else '<u2'), 5125 if big else 5123, 'SCALAR', 34963)
         ms.append(dict(name=name, primitives=[dict(attributes=at, indices=i, material=0)])); nodes.append(dict(name=name, mesh=len(ms) - 1, extras=m.get('extras', {})))
     while len(blob) % 4: blob.append(0)

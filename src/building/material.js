@@ -42,16 +42,45 @@ export function shellMaterial(ctx, light, layers, pics, maps, floor) {
   const m = new T.MeshStandardMaterial({ shadowSide: floor >= 0 ? null : T.DoubleSide }), n = layers.names.length, black = pics.black;
   const own = m.userData.own = {
     uCol: { value: pics.colour }, uSurf: { value: pics.surface }, uDay: { value: maps?.day ?? black }, uLamp: { value: maps?.lamp ?? black }, uAux: { value: maps?.aux ?? black }, uWear: { value: maps?.wear ?? black }, uHas: { value: maps?.day ? 1 : 0 },
-    uMetal: { value: layers.metal }, uGlow: { value: Array.from({ length: 8 }, () => new T.Color()) }, uBulb: { value: [new T.Vector4(), new T.Vector4()] }, uBulbC: { value: new T.Color() }, uLampC: light.lamps[floor] ?? light.outside,
+    uMetal: { value: layers.metal }, uGlow: { value: Array.from({ length: 8 }, () => new T.Color()) }, uBulb: { value: [new T.Vector4(), new T.Vector4()] }, uBulbC: { value: new T.Color() }, uLampC: light.lamps[floor] ?? light.outside, uGain: floor >= 0 ? light.inside : light.plain,
   };
   m.customProgramCacheKey = () => 'shell';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, own, light.shared);
     s.vertexShader = rep(s.vertexShader, [['#include <common>', '#include <common>\nattribute vec4 color; attribute vec2 uv1; varying vec3 vTint; varying float vLayer; varying vec2 vT,vL; varying vec3 vW,vWN;'],
-      ['#include <begin_vertex>', '#include <begin_vertex>\nvTint=color.rgb*color.rgb; vLayer=color.a*255.; vT=uv; vL=uv1; vW=(modelMatrix*vec4(position,1.)).xyz; vWN=normalize(mat3(modelMatrix)*normal);']]);
+      ['#include <begin_vertex>', '#include <begin_vertex>\nvTint=color.rgb*color.rgb; vLayer=color.a*255.; vT=uv*24.; vL=uv1; vW=(modelMatrix*vec4(position,1.)).xyz; vWN=normalize(mat3(modelMatrix)*normal);']]);
     s.fragmentShader = rep(s.fragmentShader, [['#include <common>', '#include <common>' + HEAD(n)], ['#include <map_fragment>', COLOUR(n)], ['#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gSurf.a+.25*gWear.r-.16*gWear.b,.06,1.);'],
       ['#include <metalnessmap_fragment>', 'float metalnessFactor=gShine?0.:uMetal[int(vLayer+.5)]*(1.-gKeep)*(1.-.6*gWear.r);'], ['#include <normal_fragment_begin>', FACE],
       ['#include <lights_fragment_maps>', INDIRECT], ['#include <lights_fragment_end>', SHINE], ['#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gGlow;']]);
+  };
+  return m;
+}
+
+/** The same painted surfaces for parts that move. Pass it through look.dynamic afterwards. */
+export function movingMaterial(ctx, layers, pics) {
+  const m = new T.MeshStandardMaterial({ side: T.FrontSide }), n = layers.names.length;
+  const own = { uCol: { value: pics.colour }, uSurf: { value: pics.surface }, uMetal: { value: layers.metal }, uGlow: { value: Array.from({ length: 8 }, () => new T.Color()) } };
+  const head = HEAD(n).replace('uniform sampler2D uDay,uLamp,uAux,uWear; uniform float uHas,uOpen,', 'uniform float ').replace(LIGHT, '');
+  m.customProgramCacheKey = () => 'moving';
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, own);
+    s.vertexShader = rep(s.vertexShader, [['#include <common>', '#include <common>\nattribute vec4 color; varying vec3 vTint; varying float vLayer; varying vec2 vT,vL; varying vec3 vW,vWN;'], ['#include <begin_vertex>', '#include <begin_vertex>\nvTint=color.rgb*color.rgb; vLayer=color.a*255.; vT=uv*24.; vL=vec2(0.); vW=position; vWN=normal;']]);
+    s.fragmentShader = rep(s.fragmentShader, [['#include <common>', '#include <common>' + head], ['#include <map_fragment>', COLOUR(n).replace('texture2D(uWear,vL).rgb', 'vec3(.10+.35*smoothstep(.45,.0,vW.y),0.,.2*smoothstep(.35,.0,abs(vW.y-1.)))')], ['#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gSurf.a-.1*gWear.b,.08,1.);'],
+      ['#include <metalnessmap_fragment>', 'float metalnessFactor=uMetal[min(int(vLayer+.5),' + (n - 1) + ')]*(1.-gKeep);'], ['#include <normal_fragment_begin>', FACE]]);
+  };
+  return m;
+}
+
+/** Painted signs, chalk, cracks and stains: one picture with alpha, lit by the same maps as the wall under them. */
+export function signMaterial(ctx, light, sheet, maps, floor) {
+  const m = new T.MeshStandardMaterial({ map: sheet, transparent: true, depthWrite: false, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2 }), black = light.black;
+  const own = { uDay: { value: maps?.day ?? black }, uLamp: { value: maps?.lamp ?? black }, uAux: { value: maps?.aux ?? black }, uLampC: light.lamps[floor] ?? light.outside, uGain: floor >= 0 ? light.inside : light.plain };
+  m.customProgramCacheKey = () => 'sign';
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, own, light.shared);
+    s.vertexShader = rep(s.vertexShader, [['#include <common>', '#include <common>\nattribute vec4 color; attribute vec2 uv1; varying vec3 vTint; varying vec2 vL;'], ['#include <begin_vertex>', '#include <begin_vertex>\nvTint=color.rgb*color.rgb; vL=uv1;']]);
+    s.fragmentShader = rep(s.fragmentShader, [['#include <common>', '#include <common>\nuniform sampler2D uDay,uLamp,uAux; varying vec3 vTint; varying vec2 vL;' + LIGHT], ['#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=vTint*.92;'],
+      ['#include <lights_fragment_maps>', `vec3 d_=texture2D(uDay,vL).rgb,l_=texture2D(uLamp,vL).rgb,a_=texture2D(uAux,vL).rgb; irradiance=baked(d_*d_,l_*l_*${LAMP.toFixed(1)},a_*a_); radiance=irradiance*RECIPROCAL_PI*.6;`]]);
   };
   return m;
 }
