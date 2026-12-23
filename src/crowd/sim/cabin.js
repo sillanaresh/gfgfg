@@ -5,8 +5,8 @@ import { findPath } from './path.js';
 // Places that are far enough apart for the broadest people we have, back row first. Middle of the car floor is zero, the gate is at +z.
 export const PLACES = [
   [[-0.69, -0.49], [0.69, -0.49], [0, -0.49], [-0.345, -0.1], [0.345, -0.1], [-0.69, 0.29], [0.69, 0.29], [0, 0.29]],
-  [[-0.54, -0.44], [0.54, -0.44], [0, -0.44], [-0.27, 0.005], [0.27, 0.005], [0.54, 0.43]],
-  [[-0.39, -0.39], [0.39, -0.39], [-0.39, 0.37], [0.39, 0.37]],
+  [[-0.54, -0.44], [0.54, -0.44], [0, -0.44], [-0.27, 0.005], [0.27, 0.005], [0.54, 0.4]],
+  [[-0.39, -0.39], [0.39, -0.39], [-0.39, 0.31], [0.39, 0.31]],
 ].map((l) => l.map(([x, z], k) => ({ x, z, k })));
 
 export const inCar = (sim, i) => sim.people.filter((b) => b.w.ride?.i === i && b.w.space === sim.cars[i]);

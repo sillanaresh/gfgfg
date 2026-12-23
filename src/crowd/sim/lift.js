@@ -167,7 +167,7 @@ function* inside(sim, b, p, most) {
     if (w.lag > 0.8) { try_++; w.lag = 0; if (w.z < space.half - w.r && try_ > 2) { const s = findPlace(sim, i, b, 2, w); if (s?.path) { w.ride.place = p = s.place; } } setPath(b, way()); }
     yield;
   }
-  setPath(b, null); w.anchor = w.z < space.half - w.r ? { x: p.x, z: p.z } : { x: w.x, z: w.z };
+  setPath(b, null); w.anchor = { x: p.x, z: p.z };
   w.face = ((w.phase * 7 % 5) - 2) * 0.09 - p.x * 0.25; return true;
 }
 
@@ -204,7 +204,7 @@ function* ride(sim, b, floor) {
     yield* stepOut(sim, b, i);
     if (w.ride) return false;
     sim.bus.emit('alight', { i, body: b, floor });
-  } finally { g.out.delete(b); if (g.token === b) g.token = null; hold(); }
+  } finally { g.out.delete(b); g.ask.delete(b); if (g.token === b) g.token = null; hold(); }
   yield* shutBehind(sim, b, i, floor);
   return true;
 }

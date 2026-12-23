@@ -16,7 +16,7 @@ export function depth(s, x, z, r) {
 function leaf(side, open) { const way = side === 'west' ? -1 : 1, a = -Math.PI / 2 + way * open * 1.62; return { id: `the ${side} door`, shape: 'box', x: DOORS[side].x + way * 0.02 + Math.cos(a) * 0.44, z: DOORS[side].z0 + 0.036 - Math.sin(a) * 0.44, w: 0.88, d: 0.042, ry: a, y0: 0, y1: 2.08 }; }
 /** What is under a pair of feet, above the floor they belong to: the range a body may be drawn at. */
 function ground(f, x, z) {
-  if (f === 0 && z > 0) { const g = (ENTRANCE.z1 - ENTRANCE.z0) / ENTRANCE.steps, h = STREET.pavementY / ENTRANCE.steps, k = Math.max(0, Math.min(ENTRANCE.steps, Math.floor(z / g) + 1)); return [h * k - 0.16, h * (k - 1) + 0.16]; }
+  if (f === 0 && z > -0.12) { const g = (ENTRANCE.z1 - ENTRANCE.z0) / ENTRANCE.steps, h = STREET.pavementY / ENTRANCE.steps, k = Math.max(0, Math.min(ENTRANCE.steps, Math.floor(z / g) + 1)); return [h * k - 0.16, h * (k - 1) + 0.16]; }
   if (x < BAY.stair.x0 || x > BAY.stair.x1 || z > STAIR.zFront + 0.15) return [0, 0];
   const up = x < mid, g = up ? f : f - 1; if (g < 0 || g > FLOORS - 2) return [0, 0];
   const half = heightOf(g) / 2, run = STAIR.zFront - STAIR.zTurn, k = Math.max(0, Math.min(1, (up ? STAIR.zFront - z : z - STAIR.zTurn) / run)), y = half * k - (up ? 0 : half);

@@ -143,7 +143,7 @@ def leaf():
     n = noise(191, (20, 1), (60, .8), (160, .6)); return lay3(.62 + .3 * n), n, .5 + .2 * n, n * 0
 @mat
 def peeled():
-    p = photo('worn_plaster_wall', 'diff'); g = neutral(p, .86, .5, .9); patch = np.clip((noise(201, (5, 1), (13, .7), (40, .45), (120, .25)) - .60) * 14, 0, 1); edge = np.clip(blur(patch, 2.2) - patch, 0, 1); under = lay3(.62 + .1 * noise(202, (50, 1), (200, .8))) * hexc('#fbf0dd'); a = lay3(g); a = mixm(a, 0, patch) + under * patch[..., None]; a *= 1 - lay3(edge) * .5
+    p = photo('worn_plaster_wall', 'diff'); g = neutral(p, .88, .3, .34); patch = np.clip((noise(201, (7, 1), (19, .7), (60, .45), (150, .25)) - .70) * 14, 0, 1); edge = np.clip(blur(patch, 2.2) - patch, 0, 1); under = lay3(.74 + .1 * noise(202, (50, 1), (200, .8))) * hexc('#fbf0dd'); a = lay3(g); a = mixm(a, 0, patch) + under * patch[..., None]; a *= 1 - lay3(edge) * .35
     return a, norm(grey(photo('worn_plaster_wall', 'disp'))) * .4 + .5 - .4 * patch, np.full((S, S), .9), patch * .75
 @mat
 def stone():

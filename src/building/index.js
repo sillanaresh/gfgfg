@@ -23,7 +23,7 @@ export async function create(ctx) {
     Object.assign(m, { floor: +atlas, atlas, kind, matrixAutoUpdate: false, receiveShadow: !clear, castShadow: !clear && !sign, material: clear ? glass[kind] : sign ? signs[atlas] : mats[atlas], renderOrder: clear ? 2 : sign ? 1 : 0 });
     m.updateMatrix(); m.drawn = m.material; group.add(m); parts.push(m);
   }
-  const leaf = doors(ctx, light, glb.scene, layers, pics); group.add(...leaf.objects);
+  const leaf = doors(ctx, glb.scene, layers, pics); group.add(...leaf.objects);
   const seen = { facade: null, floors: null };
   const api = {
     layout, group, parts, light, door: leaf.door,

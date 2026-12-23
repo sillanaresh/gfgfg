@@ -161,6 +161,8 @@ export function* rise(sim, b) {
 /** A hand goes out to a point in the world, and comes back when `letGo` is called. */
 export function reach(b, pos, hand = null) {
   const w = b.w, side = hand ?? (Math.sin(b.ry) * (pos[2] - b.pos[2]) - Math.cos(b.ry) * (pos[0] - b.pos[0]) > 0 ? 'R' : 'L');
-  w.reaching = { hand: side, pos, w: w.reaching?.w ?? 0, on: true };
+  const was = w.reaching, same = was?.hand === side;
+  // From one thing to the next the hand travels. The other hand starts from the hip.
+  w.reaching = { hand: side, pos, at: same && was.w > 0.05 ? was.at : null, w: same ? was.w : 0, on: true };
 }
 export const letGo = (b) => { if (b.w.reaching) b.w.reaching.on = false; };

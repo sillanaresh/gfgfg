@@ -214,7 +214,7 @@ export class Crowd {
     if (!w.fixed) b.stance = !car && onStairs(b.floor, w.x, w.z) ? 'stairs' : 'stand';
     if (b.gesture) { const g = b.gesture; g.t += dt; if (g.end && g.t > g.end) b.gesture = null; }
     const R = w.reaching;
-    if (R) { R.w = Math.max(0, Math.min(1, R.w + (R.on ? 3.6 : -3) * dt)); if (!R.on && R.w === 0) { w.reaching = b.reach = null; } else { const k = R.w; b.reach = { hand: R.hand, pos: R.pos, w: k * k * (3 - 2 * k) }; } }
+    if (R) { R.w = Math.max(0, Math.min(1, R.w + (R.on ? 3.6 : -3) * dt)); if (!R.on && R.w === 0) { w.reaching = b.reach = null; } else { const k = R.w, at = (R.at ??= [...R.pos]), d = Math.hypot(R.pos[0] - at[0], R.pos[1] - at[1], R.pos[2] - at[2]), go = d ? Math.min(1, 2.4 * dt / d + dt * 5) : 0; for (let n = 0; n < 3; n++) at[n] += (R.pos[n] - at[n]) * go; b.reach = { hand: R.hand, pos: at, w: k * k * (3 - 2 * k) }; } }
     const L = w.eyes; b.look = !L ? null : L.pos ? (L.pos === b.pos ? null : L.w ? [L.pos[0], L.pos[1] + (L.w.cast.height - 0.12) * (L.stance === 'sit' ? 0.72 : 1), L.pos[2]] : L.pos) : L;
   }
   touching(b) { return touching(b.w); }
