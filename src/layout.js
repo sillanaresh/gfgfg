@@ -29,13 +29,16 @@ export const SHAFT_Z0 = -5.95;       // back of the cages
 export const CAB_FRONT_Z = -4.32;    // front edge of every car floor (the sill gap is real: 12 cm less the landing sill)
 export const GATE_H = 2.1;
 
-// Flat doors open off the landing (west) and off the stair bay (east).
+// Flat doors open off the landing (west) and off the level strip in front of the stairs (east).
 export const DOORS = {
   west: { x: -4.6, z0: -2.35, z1: -1.4, h: 2.1 },
-  east: { x: 6.8, z0: -2.35, z1: -1.4, h: 2.1 },
+  east: { x: 6.8, z0: -1.4, z1: -0.45, h: 2.1 },
 };
 // Dog-leg stairs: up the left flight away from us, turn, back on the right flight.
-export const STAIR = { left: [4.1, 5.3], right: [5.5, 6.7], zFront: -1.1, zTurn: -4.45 };
+// The strip from z = 0 to zFront is level floor on every storey.
+export const STAIR = { left: [4.1, 5.3], right: [5.5, 6.7], zFront: -1.6, zTurn: -4.95 };
+// Street door into the lobby: three steps down to the pavement, in front of the cut face.
+export const ENTRANCE = { x: -0.3, w: 2.2, h: 2.6, z0: 0, z1: 0.9, steps: 3 };
 
 export const STREET = { pavementY: -0.45, kerbZ: 5.0, roadZ: [5.0, 17.0], seaWallZ: 22.0 };
 export const floorAt = (y) => { let f = 0; while (f < FLOORS - 1 && y >= FLOOR_Y[f + 1] - 0.6) f++; return f; };
