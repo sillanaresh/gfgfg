@@ -26,9 +26,11 @@ export function shell(k, M, floor, o = {}) {
   const wall = o.wall ?? M.plaster, T0 = 0.12;
   // Lift wall with four openings.
   const edges = [];
-  for (const x of CAR_X) edges.push([x - DOOR_W / 2, x + DOOR_W / 2]);
+  // The opening ends inside the door lining. Ending flush with it made the two faces flicker.
+  const tuck = 0.03, top = DOOR_H + tuck;
+  for (const x of CAR_X) edges.push([x - DOOR_W / 2 - tuck, x + DOOR_W / 2 + tuck]);
   let x0 = -12;
-  for (const [a, b] of edges) { k.box(wall, a - x0, CEIL, T0, (a + x0) / 2, 0, -T0 / 2, { uv: o.wallUV ?? 4 }); k.box(wall, b - a, CEIL - DOOR_H, T0, (a + b) / 2, DOOR_H, -T0 / 2, { uv: o.wallUV ?? 4 }); x0 = b; }
+  for (const [a, b] of edges) { k.box(wall, a - x0, CEIL, T0, (a + x0) / 2, 0, -T0 / 2, { uv: o.wallUV ?? 4 }); k.box(wall, b - a, CEIL - top, T0, (a + b) / 2, top, -T0 / 2, { uv: o.wallUV ?? 4 }); x0 = b; }
   k.box(wall, 12 - x0, CEIL, T0, (12 + x0) / 2, 0, -T0 / 2, { uv: o.wallUV ?? 4 });
   if (o.skirting !== null) {
     let s = -12;
