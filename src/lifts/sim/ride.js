@@ -27,7 +27,8 @@ export class Ride {
     const p = this.p, f = settle(p);
     return braking(Math.max(v, p.creep), a, p.creep, p.a, p.j).dist + p.creepLen + f.dist;
   }
-  canStop(y) { const r = (y - this.from) * this.d; return this.plan ? Math.abs(r - this.end) < 1e-6 : r - this.x >= this.need() + 0.02; }
+  // Where she is already going always counts: the moment before braking begins must not look like a missed stop.
+  canStop(y) { const r = (y - this.from) * this.d; return Math.abs(r - this.end) < 1e-6 || (!this.plan && r - this.x >= this.need() + 0.02); }
   aim(y) { if (!this.canStop(y)) return false; this.end = (y - this.from) * this.d; return true; }
 
   ahead(v, a, dt) {          // one more step of speeding up or running on

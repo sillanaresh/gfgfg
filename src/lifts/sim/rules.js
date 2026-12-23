@@ -26,7 +26,7 @@ const busLook = (ends) => (bank, call) => bank.cars.map((car) => {
 export const BANDS = [[1, 2], [3, 4], [5, 7]];
 /** In a house where each lift has her own floors, the board in the lobby sends you to the right gate. */
 const bandOf = (call) => { const f = call.floor === 0 ? call.to ?? 1 : call.floor; return BANDS.findIndex(([a, b]) => f >= a && f <= b); };
-export const STOP_COST = 7;          // what one more stop costs everybody already inside, in seconds
+export const STOP_COST = 8;          // what one more stop costs everybody already inside, in seconds
 
 const R = {
   hand: {
@@ -62,7 +62,7 @@ const R = {
     explain: 'Asks where you are going first, then puts people for the same floor in the same lift. Adds up your wait and the stops you cause for everybody else.',
     look: (bank, call) => bank.cars.map((car) => {
       const f = forecast(bank, car, call), wait = Math.round(f.t), c = bank.shares(car, call);
-      const parts = [{ what: 'wait', value: wait }, { what: 'new stops', value: Math.round(c.fresh * STOP_COST * (1 + 0.25 * Math.min(6, c.aboard))) }];
+      const parts = [{ what: 'wait', value: wait }, { what: 'new stops', value: Math.round(c.fresh * STOP_COST * (1 + 0.15 * Math.min(6, c.aboard))) }];
       if (c.over) parts.push({ what: 'no room', value: 40 });
       const note = c.over ? 'no room' : c.with ? `with ${plural(c.with, 'other')} for ${LABELS[call.to] ?? '?'}` : c.fresh === 0 ? 'no extra stop' : plural(c.fresh, 'extra stop');
       return { i: car.i, value: parts.reduce((n, p) => n + p.value, 0), exact: f.t, note, parts, shares: c.with };

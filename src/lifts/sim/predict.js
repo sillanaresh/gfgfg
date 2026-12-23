@@ -1,6 +1,6 @@
 // "Count the road, count the stops, count the gates, count who is slow."
 // Runs one lift forward in the head, with the same distances, speeds, gates and people as the real one.
-import { FLOOR_Y } from '../../layout.js';
+import { FLOOR_Y, FLOORS } from '../../layout.js';
 import { SPEC } from './spec.js';
 import { travelTime, timeLeft } from './ride.js';
 import { gateTimes } from './gate.js';
@@ -8,6 +8,8 @@ import { sweep, heading, wanted } from './order.js';
 
 export const CROSS = 1.1;            // an ordinary person through a gate
 export const PAUSE = 0.7;            // how long a gate waits after the last foot
+const AWAY = 30;                     // to go off full, let them out, and come back
+const UP = 3;                        // nobody has said where they are going: down usually means the street, up means about three floors
 const copy = (j) => ({ inside: new Set(j.inside), any: new Set(j.any), up: new Set(j.up), down: new Set(j.down) });
 const isSlow = (p) => (p?.cross ?? CROSS) > 2.4;
 
@@ -23,7 +25,9 @@ export function forecast(bank, car, call, { ends = false } = {}) {
   const people = (list) => { for (const p of list) { const c = p.cross ?? CROSS; if (isSlow(p)) { parts.slow += c - CROSS; parts.stops += CROSS; } else parts.stops += c; } };
   const calling = (f, d) => mine.filter((c) => c.floor === f && (!d || !c.dir || c.dir === d));
   const finish = () => {
-    if (load() >= sp.holds) parts.full += 24;
+    // People already promised this lift from the same landing get in first. If that fills her, she has to go away and come back.
+    const first = mine.filter((c) => c.floor === call.floor && (!c.dir || !call.dir || c.dir === call.dir) && c.id < (call.id ?? Infinity)).reduce((n, c) => n + (c.person?.takes ?? 1), 0);
+    if (load() + first >= sp.holds) parts.full += AWAY;
     const t = parts.road + parts.stops + parts.gates + parts.slow + parts.full;
     return { t, parts, turns, floors, path };
   };
@@ -32,7 +36,7 @@ export function forecast(bank, car, call, { ends = false } = {}) {
     const off = riders.filter((r) => r.to === f), on = calling(f, dir);
     riders = riders.filter((r) => r.to !== f);
     people(off); people(on.map((c) => c.person ?? {}));
-    for (const c of on) { mine.splice(mine.indexOf(c), 1); riders.push({ ...(c.person ?? {}), to: bank.rule.asks ? c.to : undefined, takes: c.person?.takes ?? 1 }); if (bank.rule.asks && c.to != null) j.inside.add(c.to); }
+    for (const c of on) { mine.splice(mine.indexOf(c), 1); riders.push({ ...(c.person ?? {}), to: bank.rule.asks ? c.to : c.dir < 0 ? 0 : undefined, takes: c.person?.takes ?? 1 }); const to = bank.rule.asks && c.to != null ? c.to : c.dir < 0 && f > 0 ? 0 : c.dir > 0 ? Math.min(FLOORS - 1, f + UP) : null; if (to !== null) j.inside.add(to); }
     parts.stops += PAUSE;
     j.inside.delete(f); j.any.delete(f); if (dir >= 0) j.up.delete(f); if (dir <= 0) j.down.delete(f);
   };

@@ -1,5 +1,5 @@
 // From "I am going there" to a velocity: following a path, speeding up, slowing into turns, turning the shoulders.
-import { FLOOR_Y, STAIR } from '../../layout.js';
+import { BAY, STAIR } from '../../layout.js';
 import { findPath, measure } from './path.js';
 import { TURN_X, onStairs } from './space.js';
 
@@ -12,15 +12,14 @@ export { wrap };
 export function plan(sim, b, to, { avoid = false } = {}) {
   const w = b.w, blocks = avoid ? sim.standing(b) : sim.seated(b), out = [];
   if (w.space.kind === 'car') { const p = findPath(w.space, w.r, w, to, { blocks }); return p && p.map((q) => ({ ...q, f: b.floor })); }
-  const goal = to.floor ?? b.floor, dir = Math.sign(goal - b.floor); let at = { x: w.x, z: w.z };
+  const goal = to.floor ?? b.floor, dir = Math.sign(goal - b.floor); w.up = dir || lane(b, w, to); let at = { x: w.x, z: w.z };
   for (let f = b.floor; ; f += dir) {
-    const last = f === goal, end = last ? to : { x: TURN_X - dir * 0.02, z: dir > 0 ? Math.min(TURN_BACK, -6.2 + w.r + 0.03) + 0 : Math.min(TURN_NEAR, STAIR.zTurn - w.r - 0.06) };
-    if (!last) end.z = dir > 0 ? Math.max(TURN_BACK, -6.2 + w.r + 0.05) : Math.min(TURN_NEAR, STAIR.zTurn - w.r - 0.06);
-    const p = findPath(sim.floors[f], w.r, at, end, { blocks: f === b.floor || last ? blocks.filter((o) => o.floor === f) : [], lane: dir || lane(b, w, to) });
+    const last = f === goal, end = last ? to : { x: TURN_X - dir * 0.06, z: dir > 0 ? Math.max(TURN_BACK, BAY.stair.z0 + w.r + 0.05) : Math.min(TURN_NEAR, STAIR.zTurn - w.r - 0.06) };
+    const p = findPath(sim.floors[f], w.r, at, end, { blocks: f === b.floor || last ? blocks.filter((o) => o.floor === f) : [], lane: w.up });
     if (!p) return null;
     for (const q of out.length ? p.slice(1) : p) out.push({ x: q.x, z: q.z, f });
     if (last) break;
-    at = { x: TURN_X + dir * 0.02, z: end.z };
+    at = { x: TURN_X + dir * 0.06, z: end.z };
   }
   if (dir) soften(sim, w, out);
   return out;
@@ -76,7 +75,7 @@ export function drive(sim, b, dt) {
     w.vx += dx * k; w.vz += dz * k;
   }
   let to = b.ry; const v = Math.hypot(w.vx, w.vz), u = Math.hypot(w.px, w.pz);
-  if (w.path && !w.sideways && u > 0.05) { const m = v > 0.2 ? Math.min(1, v / 0.7) * 0.7 : 0; to = Math.atan2(w.px / u * (1 - m) + (v ? w.vx / v * m : 0), w.pz / u * (1 - m) + (v ? w.vz / v * m : 0)); }
+  if ((w.path || w.wish) && !w.sideways && u > 0.05) { const m = v > 0.2 ? Math.min(1, v / 0.7) * 0.7 : 0; to = Math.atan2(w.px / u * (1 - m) + (v ? w.vx / v * m : 0), w.pz / u * (1 - m) + (v ? w.vz / v * m : 0)); }
   else if (w.face != null) to = w.face;
   const off = wrap(to - b.ry), rate = w.twist, goal = Math.max(-rate, Math.min(rate, off * 5.5)), dw = Math.max(-22 * dt, Math.min(22 * dt, goal - w.spin));
   w.spin += dw; if (Math.abs(off) < 0.004 && Math.abs(w.spin) < 0.03) w.spin = 0;

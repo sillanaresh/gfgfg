@@ -13,13 +13,13 @@ export const LATCH = 1;
 export const HANDLE_Y = 1.06;
 const MID = LIFTS.map((L) => CAB_FRONT_Z - L.cab.d / 2);
 export const cabCentreZ = (i) => MID[i];
-export const PLATE = LIFTS.map((L) => ({ x: L.x + (L.gateW + L.shaftW) / 4 + 0.012, y: 1.24, z: GATE_Z + 0.047 }));   // middle of each bell plate, above the floor
+export const PLATE = LIFTS.map((L) => ({ x: L.x + (L.gateW + L.shaftW) / 4 + 0.0045, y: 1.24, z: GATE_Z + 0.047 }));   // middle of each bell plate, above the floor
 export const PUSH = [0.052, -0.006, -0.07];   // up, down, alarm: heights on the plate
 const QUEUE = [[0.32, 0.62], [-0.38, 0.74], [0.78, 0.95], [-0.86, 1.02], [0.06, 1.28], [0.62, 1.55], [-0.5, 1.62], [1.05, 1.72]];
 
 /** World positions on a landing. `open` is how far that gate is folded, so a hand can stay on the handle while it moves. */
 export function landingPoints(floor, i, open = 0) {
-  const L = LIFTS[i], y = FLOOR_Y[floor], P = PLATE[i], z = GATE_Z + 0.075, up = [P.x, y + P.y + PUSH[0], z], down = [P.x, y + P.y + PUSH[1], z];
+  const L = LIFTS[i], y = FLOOR_Y[floor], P = PLATE[i], z = P.z + 0.001, up = [P.x, y + P.y + PUSH[0], z], down = [P.x, y + P.y + PUSH[1], z];
   return {
     bell: floor === FLOORS - 1 ? down : up, up, down, alarm: [P.x, y + P.y + PUSH[2], z],
     gate: [L.x + LATCH * (L.gateW / 2 - 0.05 - open * L.gateW * 0.86), y + HANDLE_Y, GATE_Z + 0.04],

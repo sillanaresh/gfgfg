@@ -11,6 +11,20 @@ def mixc(a, b, k): return rgb(a) * (1 - k) + rgb(b) * k if isinstance(a, str) el
 def unit(v): v = np.asarray(v, float); n = np.linalg.norm(v, axis=-1, keepdims=True); return v / np.maximum(n, 1e-12)
 rng = np.random.default_rng(1937)
 
+def clip(q, n, c):
+    """Keeps the part of a polygon where n.p >= c."""
+    out = []
+    for i in range(len(q)):
+        a, b = q[i], q[(i + 1) % len(q)]; da, db = a[0] * n[0] + a[1] * n[1] - c, b[0] * n[0] + b[1] * n[1] - c
+        if da >= -1e-9: out.append(a)
+        if (da > 1e-9 and db < -1e-9) or (da < -1e-9 and db > 1e-9): t = da / (da - db); out.append([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
+    return out
+
+def on(facing, at, y=0.0, a=0.0):
+    """Local frame on a wall: x along it (to the right as you look at it), y up, z out into the room. `a` is the world x or z of local zero."""
+    M = np.eye(4); ex, ez = {'+z': ((1, 0, 0), (0, 0, 1)), '-z': ((-1, 0, 0), (0, 0, -1)), '+x': ((0, 0, -1), (1, 0, 0)), '-x': ((0, 0, 1), (-1, 0, 0))}[facing]
+    M[:3, 0], M[:3, 2] = ex, ez; M[:3, 3] = (a, y, at) if facing[1] == 'z' else (at, y, a); return M
+
 class Kit:
     def __init__(self):
         self.parts, self.charts, self.key, self.off = {}, {}, None, np.zeros(3)
@@ -106,6 +120,18 @@ class Kit:
         H = [((a1 - b, a1 - a) if rev else (a - a0, b - a0)) + (c - y0, d - y0) for a, b, c, d in holes]
         self.plane(o, eu, (0, 1, 0), w, h, self.cut(w, h, H, [(b[0] - y0, b[1] - y0, b[2], b[3]) for b in bands]), density, uv0=uv0)
 
+    def panel(self, facing, at, a0, a1, y0, y1, cells, density=1.0):
+        """Like wall, but cells are ([[a, y]..], layer, tint) in world numbers. Anything outside the panel is clipped off."""
+        w, h = a1 - a0, y1 - y0; rev = facing in ('-z', '+x')
+        o, eu = {'+z': ((a0, y0, at), (1, 0, 0)), '-z': ((a1, y0, at), (-1, 0, 0)), '+x': ((at, y0, a1), (0, 0, -1)), '-x': ((at, y0, a0), (0, 0, 1))}[facing]; out = []
+        for poly, layer, tint in cells:
+            q = [[a1 - a if rev else a - a0, y - y0] for a, y in poly]
+            for n, c in (((1, 0), 0), ((-1, 0), -w), ((0, 1), 0), ((0, -1), -h)): q = clip(q, n, c)
+            if len(q) < 3: continue
+            ar = sum(q[i][0] * q[(i + 1) % len(q)][1] - q[(i + 1) % len(q)][0] * q[i][1] for i in range(len(q)))
+            if abs(ar) > 1e-6: out.append((q if ar > 0 else q[::-1], layer, tint))
+        self.plane(o, eu, (0, 1, 0), w, h, out, density)
+
     def floor(self, x0, x1, z0, z1, y, cells, up=True, density=1.0, uv0=None):
         """cells in world x, z: (x0, x1, z0, z1, layer, tint) or ([[x, z]..], layer, tint)."""
         w, h = x1 - x0, z1 - z0; out = []
@@ -139,9 +165,10 @@ class Kit:
             self.grid(P, layer, tint, normals=Nn, density=density, spin=spin)
 
     def sweep(self, path, profile, layer, tint='#ffffff', closed=False, hard=30, density=1.0, spin=False, caps=False):
-        """Runs a profile [(out, up)..] along a level path [(x, y, z)..]; out is to the left of travel. Mitred corners."""
+        """Runs a profile [(out, up)..] along a level path [(x, y, z)..]; out is to the right of travel. Mitred corners."""
         path = np.asarray(path, float); prof = np.asarray(profile, float); k = len(path)
-        d = unit(np.diff(path, axis=0)); side = np.stack([d[:, 2], np.zeros(len(d)), -d[:, 0]], 1)
+        if prof[-1, 1] < prof[0, 1]: prof = prof[::-1]
+        d = unit(np.diff(path, axis=0)); side = np.stack([-d[:, 2], np.zeros(len(d)), d[:, 0]], 1)
         mit = np.zeros((k, 3))
         for i in range(k):
             a = side[i - 1] if i > 0 else (side[-1] if closed else side[0]); b = side[i] if i < k - 1 else (side[0] if closed else side[-1]); s = unit(a + b); mit[i] = s / max(.3, s @ b)
@@ -220,7 +247,7 @@ class Kit:
             a, b = max(a, y0), min(b, y1)
             if b - a < 1e-6: continue
             for s, e in self.runs(plan, hard):
-                q = plan[s:e + 1]; P = np.stack([np.stack([q[:, 0], np.full(len(q), y), q[:, 1]], 1) for y in (a, b)]); tg = np.gradient(q, axis=0); n = np.stack([-tg[:, 1], np.zeros(len(q)), tg[:, 0]], 1)
+                q = plan[s:e + 1]; P = np.stack([np.stack([q[:, 0], np.full(len(q), y), q[:, 1]], 1) for y in (a, b)]); tg = np.gradient(q, axis=0); n = np.stack([tg[:, 1], np.zeros(len(q)), -tg[:, 0]], 1)
                 self.grid(P, layer, tint, normals=np.stack([n, n]), flip=False, density=density) if not self.wrong(P, np.stack([n, n])) else self.grid(P[:, ::-1], layer, tint, normals=np.stack([n, n])[:, ::-1], density=density)
         if cap: self.fan([(x, y1, z) for x, z in plan], cap[0], cap[1], (0, 1, 0), density)
 

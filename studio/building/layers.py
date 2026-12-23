@@ -18,7 +18,7 @@ LAYERS = [
     ('sheet',     1.2, (.45, .43, .41), .62, .3, 1.0), # corrugated roofing
     ('tileA',      .8, (.45, .40, .33), .38, 0, .3),   # patterned cement tiles
     ('tileB',      .8, (.42, .38, .34), .38, 0, .3),
-    ('chequer',    .9, (.45, .44, .42), .24, 0, .2),
+    ('chequer',   1.2, (.45, .44, .42), .24, 0, .2),
     ('mosaic',    1.2, (.70, .69, .66), .40, 0, .9),   # broken china on the terrace
     ('cloth',      .5, (.80, .80, .80), .95, 0, .8),
     ('paper',     1.0, (.62, .52, .44), .88, 0, .3),   # wallpaper

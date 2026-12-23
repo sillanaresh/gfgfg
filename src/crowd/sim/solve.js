@@ -75,6 +75,7 @@ function shift(w, x, z) { w.x += x; w.z += z; w.wx += x; w.wz += z; }
 function revert(w) { if (w.back || w.fixed) return 0; w.back = true; shift(w, w.bx - w.x, w.bz - w.z); return 1; }
 function expel(w) {
   let worst = 0; const h = w.space.height(w.x, w.z);
+  if (w.space.kind === 'car' && !w.path && w.ride) { const out = w.z + w.r - w.space.half; if (out > 0 && out < 0.05) { shift(w, 0, -out); worst = out; } }      // riders do not lean out
   for (const list of [w.space.near(w.x, w.z), w.space.moving]) for (const s of list) {
     if (passes(s, h) || w.skip?.includes(s.id)) continue;
     const v = away(s, w.x, w.z), lap = w.r - v.d; if (lap <= 0) continue;

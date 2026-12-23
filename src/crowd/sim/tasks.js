@@ -2,6 +2,7 @@
 import { FLOOR_Y, STREET } from '../../layout.js';
 import { plan, setPath, wrap } from './move.js';
 import { lift } from './lift.js';
+import { onStairs } from './space.js';
 
 export const seconds = function* (sim, t) { const end = sim.t + t; while (sim.t < end) yield; };
 export const until = function* (sim, test, most = 60) { const end = sim.t + most; while (sim.t < end) { const v = test(); if (v) return v; yield; } return null; };
@@ -55,7 +56,7 @@ export function gesture(sim, b, name) {
 }
 
 /** Walks to a place on any floor, by the stairs if it is on another one. False if it cannot be done. */
-export function* go(sim, b, to, { gait = null, within = 0.05, turn = true, patience = 40, sideways = false } = {}) {
+export function* go(sim, b, to, { gait = null, within = 0.05, turn = true, patience = 40, sideways = false, done = null, claim = true } = {}) {
   if (!to) return false;
   const w = b.w; yield* rise(sim, b);
   if (b.car != null || w.space.kind === 'car') { const { getOut } = yield* leaving(sim, b); if (!getOut) return false; }
@@ -66,11 +67,13 @@ export function* go(sim, b, to, { gait = null, within = 0.05, turn = true, patie
   const mine = sim.claim(b, spot.floor, spot.x, spot.z);
   try {
     let path = plan(sim, b, spot, { avoid: false }); if (!path) { path = plan(sim, b, spot, { avoid: true }); if (!path) return false; }
-    setPath(b, path); w.fresh = true;
+    setPath(b, path, done ? { stop: false } : {}); w.fresh = true;
     let tries = 0, end = sim.t + patience + w.path.length / w.top * 1.6;
+    w.held = 0;
     while (true) {
       yield;
       if (!w.path) return false;
+      if (done?.()) return true;
       if (w.left < within || (w.left < 0.16 && b.speed < 0.05 && w.lag > 0.4)) break;
       if (w.lag > (tries ? 1.1 : 0.9)) {
         // Something is in the way that will not move. Ask, look for another way, then step back and give it a moment.
@@ -79,9 +82,9 @@ export function* go(sim, b, to, { gait = null, within = 0.05, turn = true, patie
         if (tries % 4 === 3) { sim.stats.stuck++; yield* stepBack(sim, b); }
         if (!sim.isFree(spot.floor, spot.x, spot.z, w.r, { but: b, room: 0, claims: false })) { const s = sim.freeSpot(spot.floor, spot.x, spot.z, w.r, { but: b, within: 1.6 }); if (s) { spot = { ...spot, ...s }; mine.x = s.x; mine.z = s.z; } }
         path = plan(sim, b, spot, { avoid: true }) ?? plan(sim, b, spot);
-        if (path) { setPath(b, path); w.fresh = true; }
+        if (path) { setPath(b, path, done ? { stop: false } : {}); w.fresh = true; }
       }
-      if (sim.t > end) return false;
+      if (sim.t - w.held > end) return false;
     }
   } finally { setPath(b, null); w.anchor = { x: w.x, z: w.z }; w.sideways = false; if (w.path === null) sim.unclaim(b); }
   if (turn && to.ry != null) yield* face(sim, b, to.ry);
@@ -92,7 +95,7 @@ function* leaving(sim, b) { const { getOut } = yield* lift(sim, b, null, { out: 
 
 function* stepBack(sim, b) {
   const w = b.w, away = w.path ? Math.atan2(-w.px, -w.pz) : b.ry + Math.PI; let best = null;
-  for (let k = 0; k < 14; k++) { const a = away + w.rng.range(-1.5, 1.5), d = w.rng.range(0.4, 0.95), x = w.x + Math.sin(a) * d, z = w.z + Math.cos(a) * d; if (w.space.kind === 'floor' && sim.isFree(b.floor, x, z, w.r, { but: b, room: 0.08 }) && clearLine(w, x, z)) { best = { x, z }; break; } }
+  for (let k = 0; k < 14; k++) { const a = away + w.rng.range(-1.5, 1.5), d = w.rng.range(0.4, 0.95), x = w.x + Math.sin(a) * d, z = w.z + Math.cos(a) * d; if (w.space.kind === 'floor' && !onStairs(b.floor, w.x, w.z) && sim.isFree(b.floor, x, z, w.r, { but: b, room: 0.08 }) && clearLine(w, x, z)) { best = { x, z }; break; } }
   setPath(b, null); if (best) w.anchor = best;
   yield* seconds(sim, w.rng.range(0.7, 1.7));
 }

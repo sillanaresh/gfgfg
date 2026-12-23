@@ -65,6 +65,7 @@ export class Space {
     this.bx = Math.ceil(this.nx * this.cell / BIN) + 1; this.bz = Math.ceil(this.nz * this.cell / BIN) + 1;
     this.bins = Array.from({ length: this.bx * this.bz }, () => []);
     for (const s of this.solids) {
+      if (s.plan) continue;              // only there to be planned round
       const i0 = Math.max(0, Math.floor((s.bx0 - REACH - this.x0) / BIN)), i1 = Math.min(this.bx - 1, Math.floor((s.bx1 + REACH - this.x0) / BIN));
       const j0 = Math.max(0, Math.floor((s.bz0 - REACH - this.z0) / BIN)), j1 = Math.min(this.bz - 1, Math.floor((s.bz1 + REACH - this.z0) / BIN));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.bins[j * this.bx + i].push(s);
@@ -128,7 +129,7 @@ function streetHeight(z) {
   const rise = STREET.pavementY / ENTRANCE.steps;
   return climb(z - ENTRANCE.z0, STEP_GO, 1, ENTRANCE.steps) * rise;
 }
-export const onStairs = (f, x, z) => x > BAY.stair.x0 && z < STAIR.zFront + 0.02 && (x <= TURN_X ? f < FLOORS - 1 : f > 0);
+export const onStairs = (f, x, z) => x > BAY.stair.x0 && x < BAY.stair.x1 && z < STAIR.zFront + 0.02 && (x <= TURN_X ? f < FLOORS - 1 : f > 0);
 
 /* Storeys */
 export const PAVEMENT = { x0: -27, x1: 29, z1: STREET.kerbZ - 0.15 };
@@ -138,7 +139,7 @@ function shell(f) {
   wall('back', Lw - 1, Le + 1, back - 1, back);
   wall('end-west', Lw - 1, Lw + 0.1, back, 0); wall('end-east', Le - 0.1, Le + 1, back, 0);
   for (const side of ['west', 'east']) { const d = DOORS[side]; wall(`wall-${side}-back`, d.x - WALL, d.x + WALL, back, d.z0); wall(`wall-${side}-front`, d.x - WALL, d.x + WALL, d.z1, 0); }
-  wall('cages', BAY.shafts.x0, BAY.shafts.x1, back, GATE_Z);
+  wall('cages', BAY.shafts.x0, BAY.shafts.x1, back, GATE_Z + 0.05);         // gates included: the way in is a different Space
   wall('stair-side', S.x0, STAIR.left[0], back, STAIR.zFront);
   wall('stair-wall', STAIR.right[1], S.x1, back, STAIR.zFront);
   wall('stair-middle', STAIR.left[1], STAIR.right[0], STAIR.zTurn, STAIR.zFront);
@@ -153,10 +154,10 @@ function shell(f) {
 }
 
 /** `floors[f].solids` in the shape the contract gives. Heights may be from the floor or from the ground, both are understood. */
-export function makeStoreys(floors, FLOOR_Y) {
+export function makeStoreys(floors, FLOOR_Y, extra = [], leaves = null) {
   return Array.from({ length: FLOORS }, (_, f) => {
-    const list = floors?.[f]?.solids ?? [], base = f > 0 && list.length && Math.min(...list.map((s) => s.y0 ?? 0)) > FLOOR_Y[f] - 1.5 ? FLOOR_Y[f] : 0;
-    const solids = [...shell(f), ...list.map((s) => solid({ ...s, y0: (s.y0 ?? 0) - base, y1: (s.y1 ?? 3) - base }))];
+    const list = (floors?.[f]?.solids ?? []).filter((s) => !s.flight), base = f > 0 && list.length && Math.min(...list.map((s) => s.y0 ?? 0)) > FLOOR_Y[f] - 1.5 ? FLOOR_Y[f] : 0;
+    const solids = [...shell(f), ...(leaves?.() ?? []), ...list.map((s) => solid({ ...s, y0: (s.y0 ?? 0) - base, y1: (s.y1 ?? 3) - base })), ...(extra?.[f] ?? []).map(solid)];
     const area = f ? [BAY.west.x0, BAY.east.x1, BAY.west.z0, 0] : [PAVEMENT.x0, PAVEMENT.x1, BAY.west.z0, PAVEMENT.z1];
     return new Space({ id: `floor${f}`, kind: 'floor', floor: f, area, solids, height: f ? (x, z) => stairHeight(f, x, z) : (x, z) => (z > -0.2 ? streetHeight(z) : stairHeight(0, x, z)) });
   });

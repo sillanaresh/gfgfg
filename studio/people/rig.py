@@ -68,3 +68,22 @@ if __name__ == '__main__':
     dm, mi = cKDTree(N0).query(N0 * [-1, 1, 1]); print('mirror err', dm.max()); swap = [ID[n[:-1] + ('R' if n[-1] == 'L' else 'L')] if n[-1] in 'LR' else i for i, n in enumerate(NAMES)]
     W = (W + W[mi][:, swap]) / 2
     np.savez('.context/work/people/rig_raw.npz', W=W, mirror=mi, **{'J_' + k: v for k, v in J.items()})
+
+def finish():
+    """Adds jaw, eyes and twist bones to the heat weights. Pure numpy; run once after __main__."""
+    r = np.load('.context/work/people/rig_raw.npz'); u = np.load('.context/work/people/uv.npz'); d, N = base(); F0 = d['F0'].astype(int); N0 = N[:10582]; J = {k[2:]: r[k] for k in r if k.startswith('J_')}
+    W = r['W'].copy(); L = M.laplacian(F0, len(N0)); z = N0[:, 2]; y = N0[:, 1]
+    body = (z < 1.40) & ~((np.abs(N0[:, 0]) > .33) & (z < .9)) & (z > .15); S = M.smooth(W, L, 3, .7); W[body] = S[body]
+    head = M.smoothstep(1.425, 1.475, z + np.maximum(0, -(y + .02)) * .25)[:, None]; k = W[:, ID['head']] + W[:, ID['neck']]; W[:, ID['head']] = k * head[:, 0]; W[:, ID['neck']] = k * (1 - head[:, 0])
+    # jaw: closer over the skin to the lower lip than to the upper one
+    e = M.edges_of(F0); w = np.linalg.norm(N0[e[:, 0]] - N0[e[:, 1]], axis=1); G = csr_matrix((np.r_[w, w], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(len(N0),) * 2)
+    up = np.argmin(np.linalg.norm(N0 - [0, -.156, 1.491], axis=1)); lo = np.argmin(np.linalg.norm(N0 - [0, -.154, 1.478], axis=1)); Du, Dl = dijkstra(G, indices=[up, lo])
+    line = M.smoothstep(.012, -.012, z - (1.484 + (y + .138) * .32)); near = M.smoothstep(.055, .025, np.minimum(Du, Dl)); lip = M.smoothstep(-.006, .006, Du - Dl)
+    jaw = (near * lip + (1 - near) * line) * M.smoothstep(-.035, -.075, y) * M.smoothstep(1.405, 1.445, z + (-.09 - y) * .3); jaw = M.smooth(jaw, L, 2, .5) * (1 - near) + jaw * near
+    W[:, ID['jaw']] = W[:, ID['head']] * jaw; W[:, ID['head']] *= 1 - jaw; nk = W[:, ID['neck']] * jaw * .8; W[:, ID['jaw']] += nk; W[:, ID['neck']] -= nk
+    for s in 'LR':
+        a, b, c = J['uarm' + s], J['farm' + s], J['hand' + s]; t = np.clip((N0 - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1); k = W[:, ID['uarm' + s]] * (1 - M.smoothstep(.08, .7, t)); W[:, ID['uarmT' + s]] = k; W[:, ID['uarm' + s]] -= k
+        t = np.clip((N0 - b) @ (c - b) / ((c - b) @ (c - b)), 0, 1); k = W[:, ID['farm' + s]] * M.smoothstep(.15, .85, t); W[:, ID['farmT' + s]] = k; W[:, ID['farm' + s]] -= k
+    W /= W.sum(1, keepdims=True); A = follow(N0, J, W); near = np.exp(-(np.minimum(Du, Dl) / .02) ** 2)
+    np.savez('.context/work/people/rig.npz', W=W.astype('f'), A=A, J=np.stack([J[n] for n in NAMES]), tips=np.stack([J[f'{f}4{s}'] for s in 'LR' for f in FING]), Du=Du, Dl=Dl)
+    print('jaw weight sum', W[:, ID['jaw']].sum().round(1))
