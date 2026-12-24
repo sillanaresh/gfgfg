@@ -164,7 +164,7 @@ export class Actor {
     const h = id.head * 4; this.talk = damp(this.talk, saying ? 1 : 0, 0.2, dt); const syl = this.talk * max(0, sin(t * 17.3 + this.phase) * 0.6 + sin(t * 10.1) * 0.55 + sin(t * 4.7) * 0.3); this.mouth = damp(this.mouth, syl, 0.05, dt);
     qeuler(q1, 0, 0.17 * this.mouth, 0, 0); qmul(R, id.jaw * 4, R, h, q1, 0); this.child(id.jaw); for (const e of ['eyeL', 'eyeR']) { qeuler(q1, 0, -this.eyeY, this.eyeX, 0); qmul(R, id[e] * 4, R, h, q1, 0); this.child(id[e]); }
     const inf = this.mesh.lod0?.morphTargetInfluences; if (!inf || !near) return; const M = this.model.morphs, b = this.body, set = (k, v) => { if (M[k] !== undefined) inf[M[k]] = v; };
-    this.blink -= dt; if (this.blink < -0.16) this.blink = 1.6 + this.random() * 4.2; const lid = b.gesture?.name === 'sleep' ? 1 : this.blink < 0 ? sin(-this.blink / 0.16 * PI) : 0, lower = clamp(-this.eyeY * 1.6 - this.pitch * 0.35, 0, 0.45); set('blinkL', max(lid, lower)); set('blinkR', max(lid, lower));
+    this.blink -= dt; if (this.blink < -0.16) this.blink = 1.6 + this.random() * 4.2; const lid = b.gesture?.name === 'sleep' ? 1 : this.blink < 0 ? sin(-this.blink / 0.16 * PI) : 0, lower = clamp(-this.eyeY * 1.6 - this.pitch * 0.35, 0, 0.45); const rest = max(lid, lower, 0.13); set('blinkL', rest); set('blinkR', rest);
     const mood = clamp(b.mood ?? 0, -1, 1), laugh = b.gesture?.name === 'laugh' ? 1 : 0; set('smile', max(laugh, clamp(mood) * 0.55)); set('sad', clamp(-mood) * 0.5); set('frown', clamp((b.impatience ?? 0) * 0.8 - 0.1)); set('brow', clamp(this.talk * (0.2 + 0.3 * sin(t * 1.9)))); set('oo', this.mouth * clamp(sin(t * 6.1)) * 0.5);
   }
 

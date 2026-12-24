@@ -19,7 +19,7 @@ const S = {
 export const styleOf = (who) => ({ ...D, ...(S[who] ?? {}), posture: { stoop: 0, neck: 0, head: 0, arms: 0, elbow: 0, toes: 0, ...(S[who]?.posture ?? {}) } });
 
 /** Who stands in for somebody who has no body of their own yet: the first of these that exists. */
-export const INSTEAD = { bride: ['revathi'], daruwalla: ['apparao'], pestonji: ['kulkarni'], philomena: ['kulkarni'], fonseca: ['clerk'], officer: ['fonseca', 'clerk'], guestm: ['officer', 'fonseca'], porter2: ['porter'], cook: ['porter'], pandurang: ['porter'], aunty: ['kulkarni'], guestf: ['revathi', 'kulkarni'], nurse: ['kulkarni'], collegegirl: ['revathi'], meher: ['kittu'], clerk: ['fonseca'], student: ['shopboy', 'kittu'], shopboy: ['student', 'kittu'] };
+export const INSTEAD = { bride: ['revathi'], daruwalla: ['apparao'], pestonji: ['philomena', 'kulkarni'], philomena: ['kulkarni'], fonseca: ['clerk'], officer: ['fonseca', 'clerk'], guestm: ['officer', 'fonseca'], porter2: ['porter'], cook: ['porter'], pandurang: ['porter'], aunty: ['kulkarni'], guestf: ['revathi', 'kulkarni'], nurse: ['kulkarni'], collegegirl: ['revathi'], meher: ['kittu'], clerk: ['fonseca'], student: ['shopboy', 'kittu'], shopboy: ['student', 'kittu'] };
 
 /** Colours an unknown or repeated person can come in: [skin, top, bottom, hair, extra], multiplied over the paint. */
 export const RECOLOUR = [

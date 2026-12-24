@@ -27,7 +27,7 @@ def strand_paint(base, tip=None, grey=0, rough=.50, contrast=.55, seed=1, sheen=
         x, y = t.uv0.T; q = np.c_[x * 1500 * scale, y * 26, 0 * x]; a = M.noise3(q, 1, seed, 1); b = M.noise3(np.c_[x * 420 * scale, y * 14, 0 * x + 3], 1, seed + 5, 2); col = np.tile(base, (len(x), 1)); u = getattr(t, 'u', 0 * x)
         if tip is not None: col = paint.mix(col, np.array(tip, float), ss(.4, 1, u))
         col = col * (1 + contrast * (.55 * a + .6 * b))[:, None] + np.clip(a * .6 + b * .5, 0, 1)[:, None] * np.array(sheen) * .6
-        if grey: g = ss(.25, .55, M.noise3(np.c_[x * 1100 * scale, y * 6, 0 * x + 9], 1, seed + 11, 1) + (grey - .5) * 1.7); col = paint.mix(col, np.array(grey_col) * (1 + .12 * a)[:, None], g)
+        if grey: g = ss(.25, .55, M.noise3(np.c_[x * 1100 * max(scale, .6), y * 6, 0 * x + 9], 1, seed + 11, 1) + (grey - .5) * 1.7) * (.45 + .5 * grey); col = paint.mix(col, np.array(grey_col) * (1 + .12 * a)[:, None], g)
         col = col * (.55 + .45 * t.ao)[:, None] * (1 - .25 * np.clip(t.cav2, 0, 1))[:, None]; return col, np.full(len(x), rough) + .1 * np.clip(-a, 0, 1), (a * .00005 + b * .00016)
     return p
 

@@ -16,11 +16,13 @@ export async function create(ctx) {
   const load = (who) => models.get(who)?.promise ?? (models.set(who, { promise: loadModel(assets, who, weave).then((m) => { models.get(who).model = m; return m; }) }), models.get(who).promise);
   /** Whose body somebody wears: their own, or the first stand-in that exists. */
   const bodyFor = (who) => [who, ...(INSTEAD[who] ?? []), ...(list.any ?? []), 'kittu'].find((k) => have.has(k));
-  await load('kittu'); const rest = Promise.all(list.people.map((w) => load(w).catch((e) => console.error('person', w, e))));
+  await load('kittu');
+  /** The rest arrive one after another in the background, so the first picture does not wait for the twentieth hat. */
+  const rest = (async () => { for (const w of list.people) await load(w).catch((e) => console.error('person', w, e)); })();
 
   const ground = (b, x, z, inCar) => (inCar ? b.pos[1] : b.stance === 'stairs' ? FLOOR_Y[b.floor] + (ctx.crowd.treadHeight?.(b.floor, x, z) ?? 0) : z > 0.02 && b.floor === 0 ? b.pos[1] : b.pos[1]);
   function make(b) {
-    const who = bodyFor(b.who), model = models.get(who)?.model; if (!model) return null;
+    const who = bodyFor(b.who), model = models.get(who)?.model; if (!model) { load(who).catch(() => {}); return null; }
     const mat = personMaterial({ ...model.maps, chain: (m) => look.dynamic(m, { interior: true }) }), own = who === b.who && !cast[b.who]?.extra, paint = own ? null : RECOLOUR[Math.floor((b.seed ?? 0.4) * 997) % RECOLOUR.length];
     if (paint) paint.forEach((c, i) => mat.userData.uniforms.uTint.value[i].setRGB(...c));
     const a = new Actor(b, model, clips, mat, (cast[b.who]?.height ?? 1.65) / (cast[who]?.height ?? 1.67), b.seed ?? 0.5); scene.add(a.group); return a;
@@ -39,7 +41,7 @@ export async function create(ctx) {
         const px = innerHeight * 1.7 / (2 * Math.tan(ctx.camera.fov * Math.PI / 360) * Math.max(0.5, eye.distanceTo(a.group.position))), near = px > 170 && stage.tierName !== 'low' || px > 330;
         a.mesh.lod0.visible = near || !a.mesh.lod1; if (a.mesh.lod1) a.mesh.lod1.visible = !near;
         if (a.held?.name !== b.carry) { a.held?.dispose(); a.held = b.carry ? hold(b.carry, a, look, scene) : null; }
-        a.update(Math.min(dt * clock.speed, 0.1), clock.t, near, ground, b.car !== null);
+        a.update(Math.min(dt, 0.1), clock.t, near, ground, b.car !== null);
       }
     },
   };

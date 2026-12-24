@@ -42,7 +42,7 @@ let left = 0, last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   const ms = now - last; last = now;
-  const dt = Math.min(ms / 1000, 0.1);
+  const dt = Math.min(ms / 1000, 0.1) * clock.speed;
   stage.watch(ms);
   turn(clock.paused ? 0 : dt);
   ctx.rig.update(dt);
@@ -50,7 +50,7 @@ function frame(now) {
 }
 function turn(dt) {
   clock.dt = dt; clock.t += dt;
-  left += clock.dt * clock.speed;
+  left += clock.dt;
   for (let n = 0; left >= STEP && n < 40; n++) { clock.sim += STEP; left -= STEP; for (const k of RUN) ctx[k].step?.(STEP); }
   if (left > STEP) left = 0;
   clock.alpha = left / STEP;
@@ -66,7 +66,7 @@ function finish() {
   stage.film.uExposure.value = ctx.env.exposure;
   stage.render(clock.t);
 }
-stage.film.uFade.value = params.has('dev') ? 0 : stage.film.uFade.value;
+if (params.has('dev') && !params.has('day') && !params.has('open')) stage.film.uFade.value = 0;
 if (params.get('view') === 'landing') ctx.rig.landing(+(params.get('floor') ?? 0), { cut: true });
 if (params.get('view') === 'ride') ctx.rig.ride(ctx.lifts.cars[+(params.get('car') ?? 0)], { cut: true });
 document.body.dataset.ready = '';
