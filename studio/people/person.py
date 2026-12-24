@@ -38,7 +38,7 @@ class Part:
 def piece_part(p, name, paint, tris, chain_w=None, **k):
     """A cloth Piece as a Part: one Catmull-Clark step for the fine version."""
     b = M.Subdiv(p.F, len(p.V)); attrs = {'Q': b.linear(p.Q), 'rim': b.linear(p.more.get('rim', np.zeros(len(p.V))))}; attrs.update({a: b.linear(v) for a, v in p.more.items() if a != 'rim'}); W = p.W if chain_w is None else chain_w
-    return Part(name, p.V, p.F, p.U, W, paint, tris, subs=[b], attrs=attrs, **k)
+    q = Part(name, p.V, p.F, p.U, W, paint, tris, subs=[b], attrs=attrs, **k); q.cloth = True; return q
 
 def pack(parts, size=1024, margin=4):
     """All islands of all parts into one square with Blender's packer. Islands lying exactly on top of each other (left and right hand) stay together."""
@@ -146,6 +146,36 @@ def simplify(p):
     for e in ('', '.json', '.out'): os.remove(f + e)
     p.vid, p.vuv, p.lod = vid, vuv, out; p.low = (vid[out[0]], None); p.lowuv = vuv[out[0]]; return p
 
+def bury(parts, reach=.045, poke=.012):
+    """Leaves out what lies wholly under cloth, so that nothing can come through a sleeve or a blouse when somebody moves.
+    Covered: cloth close outside, or cloth of a later (outer) layer just inside, which means this one has already come through."""
+    from mathutils.bvhtree import BVHTree
+    T = {}
+    for i, p in enumerate(parts):
+        if getattr(p, 'cloth', False): F = p.F; t = np.r_[F[:, :3], F[F[:, 2] != F[:, 3]][:, [0, 2, 3]]]; T[i] = BVHTree.FromPolygons(p.hi[:len(p.V)].tolist(), t.tolist())
+    for i, p in enumerate(parts):
+        if p.card or p.name in ('eyes', 'lashes', 'teeth') or not T: continue
+        vs = np.unique(p.vid[np.unique(np.concatenate([l.ravel() for l in p.lod]))]); cov = np.zeros(len(p.hi), bool)
+        for v in vs:
+            o, n = p.hi[v], p.hn[v]
+            for j, t in T.items():
+                if j == i: continue
+                q, m, _, d = t.ray_cast((o - n * .0005).tolist(), n.tolist(), reach)
+                if q is not None and m @ m > 0 and np.dot(m, n) > .2: cov[v] = True; break
+                if j > i or not getattr(p, 'cloth', False):
+                    q, m, _, d = t.ray_cast((o + n * .0005).tolist(), (-n).tolist(), poke)
+                    if q is not None and np.dot(m, n) > .5: cov[v] = True; break
+        # a few uncovered points in the middle of covered ones are cloth pinching, not an opening
+        from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+        t = p.vid[p.lod[0]]; e = np.r_[t[:, :2], t[:, 1:], t[:, [2, 0]]]; e = e[~cov[e].any(1)]; N = len(cov); _, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (N, N)), False); size = np.bincount(lab, minlength=N)
+        near = np.zeros(N); a = np.r_[t[:, :2], t[:, 1:], t[:, [2, 0]]]; np.add.at(near, lab[a[~cov[a[:, 0]] & cov[a[:, 1]], 0]], 1); np.add.at(near, lab[a[~cov[a[:, 1]] & cov[a[:, 0]], 1]], 1)
+        cov[vs] |= (size[lab[vs]] <= 16) & (near[lab[vs]] >= size[lab[vs]])
+        out = []
+        for l in p.lod:
+            t = p.vid[l]; edge = np.zeros(len(p.hi), bool); edge[t[~cov[t].all(1)].ravel()] = True; out.append(l[~(cov[t] & ~edge[t]).all(1)])
+        if len(out[0]) < 8: out = [out[0], out[0]]
+        print(f'  under cloth: {p.name} {len(p.lod[0])} -> {len(out[0])}, far {len(p.lod[1])} -> {len(out[1])}'); p.lod = out
+
 def glb(path, parts, bones, J, img, extra):
     """bones: list of (name, parent index). J: joint positions in Blender axes. Writes game axes: (x, y, z) -> (x, z, -y)."""
     g = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1); nb = len(bones); P, Nn, UV, Wt, Jt, C = [], [], [], [], [], []; lods = [[], []]; names = sorted({m for p in parts for m in p.morphs}); Mo = {m: [] for m in names}; off = 0
@@ -179,6 +209,6 @@ def build(who, parts, s, chains=(), extra=None, size=1024, ss=1, rays=44):
     """chains: extra bones as (name, parent name, joint position)."""
     bones = [(n, int(q)) for n, q in zip(rig.NAMES, rig.PARENT)]; J = [*s.J]; ix = dict(rig.ID)
     for n, q, j in chains: ix[n] = len(bones); bones.append((n, ix[q])); J.append(np.array(j, float))
-    pack(parts, size); [simplify(p) for p in parts]; img = bake(parts, size, ss, rays); out = f'{WORK}/glb/{who}.glb'; glb(out, parts, bones, np.array(J), img, dict(who=who, eyes=[s.er['L'], s.er['R']], **(extra or {})))
+    pack(parts, size); [simplify(p) for p in parts]; img = bake(parts, size, ss, rays); bury(parts); parts = [p for p in parts if len(p.lod[0])]; out = f'{WORK}/glb/{who}.glb'; glb(out, parts, bones, np.array(J), img, dict(who=who, eyes=[s.er['L'], s.er['R']], **(extra or {})))
     for a, i in img.items(): i.save(f'{WORK}/glb/{who}-{a}.png')
     os.makedirs('assets/people', exist_ok=True); r = subprocess.run(['node', 'tools/optimize.mjs', out, f'assets/people/{who}.glb', '--tex', str(size), '--quality', '86', '--keep'], capture_output=True, text=True); print(r.stdout[-300:], r.stderr[-800:])

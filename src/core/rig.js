@@ -64,7 +64,7 @@ export class Rig {
     }
     if (this.mode === 'ride' && this.car) {
       const c = this.car, x = c.x + (c.shake?.[0] ?? 0), y = c.y + (c.shake?.[1] ?? 0);
-      const yaw = Math.PI + 0.16 + u.yaw, eye = new V(x + 0.42, y + 1.56, -5.52);
+      const yaw = Math.PI + 0.04 + u.yaw, eye = new V(x + 0.42, y + 1.56, -5.52);
       const look = eye.clone().add(new V(-Math.sin(yaw), -0.03 - u.pitch, -Math.cos(yaw)).multiplyScalar(2));
       return Rig.pose(eye.toArray(), look.toArray(), a < 0.8 ? 74 : 60);
     }

@@ -1,15 +1,13 @@
-# Status: paused, unfinished
-This branch is a from-scratch rebuild that was stopped early. It does not run as a game yet: opened normally it stays black,
-because the opening (`src/ui`, `src/story`) was never written. The finished, live version is on `main`.
-
-To look round what exists: serve the folder and open `/?dev&view=landing&floor=3`, `/?dev&view=ride&car=0` or `/?dev`.
+# Status: playable from start to end
+Seven days, the ending, the notebook, sixteen rooms, the city and the sound are all in. Open the site normally to play; `?dev&day=0` to `?dev&day=6` starts at a day, `?free` opens the building without the story.
 
 | Part | State |
 |---|---|
-| Story and design (`BIBLE.md`) | complete script and direction |
-| Lift simulation and rules (`src/lifts/sim`) | working, 14 tests pass |
-| Movement and collisions (`src/crowd`) | working, 8 tests pass. Player, daily life not checked |
-| Building (`src/building`) | eight floors built and lit, dressing part checked |
-| Lift machines (`src/lifts/view`) | gates, cages and cabins modelled, not fully checked |
-| People (`src/people`) | Kittu sculpted, 63 motion clips exported, not connected to the game |
-| Opening, notebook, rooms, city, sound | not built |
+| Story, days and notebook (`src/story`, `src/ui`) | complete |
+| Lift simulation and rules (`src/lifts/sim`) | complete, tested |
+| Movement and collisions (`src/crowd`) | complete, tested |
+| People (`src/people`, `studio/people`) | twenty-one bodies, 63 motion clips |
+| Building and rooms (`src/building`, `studio/rooms`) | eight floors, sixteen rooms |
+| City (`src/city`) and sound (`src/sound`) | complete, sound is synthesized |
+
+Not done: a piano prop for Thursday, wedding decorations for Sunday. Sound levels were measured, not judged by ear.

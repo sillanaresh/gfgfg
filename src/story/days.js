@@ -85,7 +85,7 @@ const thursday = {
 
 /* --- Friday ---------------------------------------------------------------- */
 const friday = {
-  name: 'Friday', time: 'half past twelve', key: 'tiffin', goal: 30, seconds: 80, crowd: 'lunch', seed: 6, book: true, task: 'Now the bell asks where you are going. Watch the numbers over their heads.', button: 'Ask them', hint: 'People for the same floor are put in the same lift. Fewer stops for everybody.',
+  name: 'Friday', time: 'half past twelve', key: 'tiffin', goal: 30, seconds: 80, crowd: 'lunch', seed: 16, book: true, task: 'Now the bell asks where you are going. Watch the numbers over their heads.', button: 'Ask them', hint: 'People for the same floor are put in the same lift. Fewer stops for everybody.',
   set(S) { S.hour(12.4, 0.05); S.carsAt(0, 0, 0); },
   async before(S) {
     const [p, k] = lobby(S, 'pandurang', { x: 0.4 }); p.carry = 'tiffins'; S.two(p, k, { d: 3.4, h: 1.5, aim: 1.3 }); await S.fade(0, 0.9); await S.wait(0.8); await S.say('pandurang', 'You let them all get in, and then you ask where they are going?'); S.face(k, { yaw: -0.35 }); await S.say('kittu', 'That is how lifts work.'); S.face(p, { yaw: 0.35, d: 1.5 }); S.gesture(p, 'offer');
@@ -117,7 +117,7 @@ const saturday = {
 const SIX = ['nearest', 'bus', 'zones', 'tiffin', 'soonest', 'hand'];
 export const sundayLine = (key, crossed) => (crossed ? 'I see you have a sense of humour.' : { nearest: 'The sixth floor has written a letter.', bus: 'Nobody complained. Nobody was pleased.', zones: 'The lifts were very tidy.', tiffin: 'I was asked where I was going. In my own building.', soonest: 'I have no remarks.', hand: 'You cannot stand there for forty-one years.' }[key]);
 const sunday = {
-  name: 'Sunday', time: 'the wedding', key: 'soonest', goal: 40, seconds: 90, crowd: 'wedding', seed: 3, book: true, pick: SIX, hint: 'Everybody is going to the terrace. The notebook is open: you can change the page while it runs.',
+  name: 'Sunday', time: 'the wedding', key: 'soonest', goal: 55, seconds: 90, crowd: 'wedding', seed: 3, book: true, pick: SIX, hint: 'Everybody is going to the terrace. The notebook is open: you can change the page while it runs.',
   set(S) { S.hour(18.9, 0); S.carsAt(0, 0, 0); },
   async before(S) { const [r, k] = lobby(S, 'bride', { x: 0.35 }); r.mood = 0.4; S.two(r, k, { d: 3.1, yaw: 0.1 }); await S.fade(0, 1); await S.wait(0.8); await S.say('revathi', 'My whole family is in your lobby.', { body: r }); S.face(k, { yaw: -0.3 }); await S.say('kittu', 'Yes.', { dur: 1.4 }); S.face(r, { yaw: 0.3, d: 1.35 }); await S.say('revathi', 'They are not patient people.', { body: r }); r.mood = 1; S.gesture(r, 'laugh'); await S.wait(1.4); },
   stage(S) { S.hour(19.4, 0); S.carsAt(0, 0, 0); S.put('kittu', 0, 2.55, -2.9, -0.5); },

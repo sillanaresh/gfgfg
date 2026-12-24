@@ -1,15 +1,16 @@
-# Elevator Lobby
+# Liftman
+Bombay, June 1978. Firoza Court has eight floors, three lifts and one liftman whose knee has resigned. His grandchild has a week, and his notebook, to learn which lift should go to whom.
 
-A living twenty-floor building in the browser. Four lifts with real acceleration, doors and capacity,
-twelve ways to decide which one goes where, and residents who actually use them.
+A small story game in the browser. Every page of the notebook is a real way of deciding which lift answers a bell, and the building shows you what it costs.
 
 Live: https://lift.nareshsilla.com
 
-- `index.html`, `style.css`, `src/` is the whole site. There is no build step, just open it through any web server.
-- `src/sim/` is the lift simulation. It has no graphics in it, so the live building, the algorithm race and the tests share the same code.
-- `src/world/rooms/` holds the twenty floors.
-- `src/app/` holds the residents, camera, sound and interface.
-- `vendor/three.js` is a bundle of three.js, its add-ons and N8AO. Rebuild it with `npm install && npm run vendor` inside `tools/`.
+- `index.html`, `style.css` and `src/` are the whole site. There is no build step, just open it through any web server.
+- `src/lifts/sim/` is the lift simulation and its rules. It has no graphics in it, so the game and the tests share the same code.
+- `src/story/` holds the seven days, `src/ui/` the notebook and the pencil lines.
+- `src/crowd/`, `src/people/`, `src/building/`, `src/city/` and `src/sound/` are everybody and everything else.
+- `vendor/` holds three.js with its add-ons, N8AO and Rapier. Rebuild it with `npm install && npm run vendor` inside `tools/`.
+- `studio/` has the design notes and the scripts that made the people and the rooms. Credits are in `studio/CREDITS.md`.
 - `legacy/` is the original 2D version, still playable at `/legacy/`.
 
 Run the tests with `node --test tests/`.
