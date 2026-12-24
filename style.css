@@ -40,10 +40,11 @@ button:disabled{cursor:default}[hidden]{display:none!important}
 .watch dl{margin:0;display:grid;grid-template-columns:auto auto;gap:1px 9px;text-align:right;font:700 17px/1.2 Kalam,cursive;text-shadow:0 0 3px #000,0 0 9px #000}.watch dt{font-weight:400;opacity:.9}.watch dd{margin:0;min-width:3.2ch;font-variant-numeric:tabular-nums}.watch .goal{grid-column:1/-1;color:#ffcf7d}
 
 /* the plate */
-.plate{position:fixed;inset:0;display:grid;place-items:center;background:#050403;pointer-events:auto;transition:background 1.6s,opacity 1.4s .3s;z-index:20}
+.plate{position:fixed;inset:0;display:grid;place-items:center;align-content:center;background:#050403;pointer-events:auto;transition:background 1.6s,opacity 1.4s .3s;z-index:20}
 .plate .bell{position:relative;width:min(58vw,300px,48vh);aspect-ratio:252/376;transition:transform .12s}.plate img{position:absolute;inset:0;width:100%;height:100%;border-radius:4%}.plate .lit,.plate .pressed{opacity:0;transition:opacity .9s}
 .plate svg{position:absolute;inset:0;width:100%;height:100%}.needle{transform-origin:125.6px 149px}.needle path,.needle circle{fill:#1d1713}.needle .shade{fill:#0004}
 .plate.ready .lit{opacity:1;animation:glow 2.6s ease-in-out infinite}.plate.rung .pressed{opacity:1;transition-duration:.06s}.plate.rung .bell{transform:scale(.994)}
+.soon{margin:26px 0 0;font:400 18px/1 Kalam,cursive;color:#b9a67e;opacity:0;animation:soon .8s 1.2s forwards}.plate.ready .soon{animation:none;opacity:0;transition:opacity .5s}@keyframes soon{to{opacity:.85}}
 .plate.away{opacity:0;background:transparent;pointer-events:none}@keyframes glow{50%{opacity:.62}}
 
 /* the notebook */

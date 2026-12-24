@@ -85,7 +85,7 @@ export async function create(ctx) {
   const p0 = { x: 0, z: 0 };
   rig.follow = () => { const b = ctx.crowd.player; if (!b || b.floor !== rig.floor) return p0; p0.x = b.pos[0]; p0.z = b.pos[2]; return p0; };
   const api = {
-    root, pen, lines, screen, subtitle, say, title, bars, buttons, stopwatch, home, NAMES, cast, plate: () => plate(root, ctx), book, notebook: (open) => book.toggle(open),
+    root, pen, lines, screen, subtitle, say, title, bars, buttons, stopwatch, home, NAMES, cast, plate, book, notebook: (open) => book.toggle(open),
     update(dt) { lines.update(dt); if (until && clock.t > until) { sub.classList.remove('on'); until = 0; } if (hintT && clock.t > hintT) say(null); },
     late() {
       pen.draw(); if (!shift) return; const r = shift.result();

@@ -18,7 +18,7 @@ export async function create(ctx) {
   const bodyFor = (who) => [who, ...(INSTEAD[who] ?? []), ...(list.any ?? []), 'kittu'].find((k) => have.has(k));
   await load('kittu');
   /** The rest arrive one after another in the background, so the first picture does not wait for the twentieth hat. */
-  const rest = (async () => { for (const w of list.people) await load(w).catch((e) => console.error('person', w, e)); })();
+  const rest = (async () => { await ctx.arrived; for (const w of list.people) await load(w).catch((e) => console.error('person', w, e)); })();
 
   const ground = (b, x, z, inCar) => (inCar ? b.pos[1] : b.stance === 'stairs' ? FLOOR_Y[b.floor] + (ctx.crowd.treadHeight?.(b.floor, x, z) ?? 0) : z > 0.02 && b.floor === 0 ? b.pos[1] : b.pos[1]);
   function make(b) {

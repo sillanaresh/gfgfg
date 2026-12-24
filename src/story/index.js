@@ -104,7 +104,7 @@ export async function create(ctx) {
     async crowd(k) { const mine = ++turn; check(); try { await S.fade(1, 0.4); sweep(); mode = 'free'; api.walk = true; shift = crowd.rush(k, { seconds: 90, seed: Math.floor(clock.t) }); ui.stopwatch(shift); rig.section({ cut: true }); ui.buttons({ book: true, skip: true }); let gone = false; api.quit = () => { gone = true; }; S.fade(0, 0.7).catch(() => {}); await until(() => shift.done || gone, 160); if (mine === turn) free(); } catch (e) { if (!(e instanceof Gone)) console.error(e); } },
     async begin() {
       if (saved.settings.quality) stage.setTier(saved.settings.quality); if (params.has('free')) return free(); if (params.has('day')) return start(+params.get('day'));
-      const p = ui.plate(); ctx.assets.onProgress = (k) => p.set(k); p.set(ctx.assets.progress); await Promise.all([ctx.people.ready?.('kittu'), ctx.people.ready?.('apparao')]).catch(() => {}); p.ready(); await p.rung; bus.emit('bell', { floor: 0, i: 0, dir: 1, first: true }); ctx.sound.start?.(); p.remove();
+      const p = ui.plate(); await Promise.all([ctx.people.ready?.('kittu'), ctx.people.ready?.('apparao')]).catch(() => {}); p.ready(); await p.rung; bus.emit('bell', { floor: 0, i: 0, dir: 1, first: true }); ctx.sound.start?.(); p.remove();
       if (saved.seen && (saved.day > 0 || saved.free)) return saved.free ? free() : start(saved.day);
       const mine = ++turn; sweep(); try { await play(opening); } catch { return; } if (mine !== turn) return; saved.seen = true; keep(); start(0);
     },

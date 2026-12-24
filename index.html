@@ -16,11 +16,224 @@
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preload" href="assets/paper/plate-dark.webp" as="image">
+  <link rel="preload" href="assets/paper/plate-dark.webp" as="image" fetchpriority="high">
   <link rel="stylesheet" href="style.css">
+  <script type="module" src="src/ui/plate.js"></script>
+  <!-- first: everything the first minute needs, asked for at once. Written by tools/preload.mjs -->
+  <link rel="modulepreload" data-first href="src/building/doors.js">
+  <link rel="modulepreload" data-first href="src/building/dynamic.js">
+  <link rel="modulepreload" data-first href="src/building/index.js">
+  <link rel="modulepreload" data-first href="src/building/light.js">
+  <link rel="modulepreload" data-first href="src/building/material.js">
+  <link rel="modulepreload" data-first href="src/building/rooms.js">
+  <link rel="modulepreload" data-first href="src/building/stack.js">
+  <link rel="modulepreload" data-first href="src/city/build.js">
+  <link rel="modulepreload" data-first href="src/city/daylight.js">
+  <link rel="modulepreload" data-first href="src/city/index.js">
+  <link rel="modulepreload" data-first href="src/city/look.js">
+  <link rel="modulepreload" data-first href="src/city/street.js">
+  <link rel="modulepreload" data-first href="src/city/traffic.js">
+  <link rel="modulepreload" data-first href="src/city/weather.js">
+  <link rel="modulepreload" data-first href="src/core/assets.js">
+  <link rel="modulepreload" data-first href="src/core/bus.js">
+  <link rel="modulepreload" data-first href="src/core/look.js">
+  <link rel="modulepreload" data-first href="src/core/rig.js">
+  <link rel="modulepreload" data-first href="src/core/stage.js">
+  <link rel="modulepreload" data-first href="src/core/stubs.js">
+  <link rel="modulepreload" data-first href="src/crowd/debug.js">
+  <link rel="modulepreload" data-first href="src/crowd/index.js">
+  <link rel="modulepreload" data-first href="src/crowd/pick.js">
+  <link rel="modulepreload" data-first href="src/crowd/player.js">
+  <link rel="modulepreload" data-first href="src/crowd/sim/audit.js">
+  <link rel="modulepreload" data-first href="src/crowd/sim/cabin.js">
+  <link rel="modulepreload" data-first href="src/crowd/sim/crowd.js">
+  <link rel="modulepreload" data-first href="src/crowd/sim/days.js">
+  <link rel="modulepreload" data-first href="src/crowd/sim/doors.js">
+  <link rel="modulepreload" data-first href="src/crowd/sim/lift.js">
+  <link rel="modulepreload" data-first href="src/crowd/sim/merge.js">
+  <link rel="modulepreload" data-first href="src/crowd/sim/move.js">
+  <link rel="modulepreload" data-first href="src/crowd/sim/path.js">
+  <link rel="modulepreload" data-first href="src/crowd/sim/places.js">
+  <link rel="modulepreload" data-first href="src/crowd/sim/rng.js">
+  <link rel="modulepreload" data-first href="src/crowd/sim/rush.js">
+  <link rel="modulepreload" data-first href="src/crowd/sim/solve.js">
+  <link rel="modulepreload" data-first href="src/crowd/sim/space.js">
+  <link rel="modulepreload" data-first href="src/crowd/sim/steer.js">
+  <link rel="modulepreload" data-first href="src/crowd/sim/tasks.js">
+  <link rel="modulepreload" data-first href="src/layout.js">
+  <link rel="modulepreload" data-first href="src/lifts/index.js">
+  <link rel="modulepreload" data-first href="src/lifts/race.js">
+  <link rel="modulepreload" data-first href="src/lifts/rattle.js">
+  <link rel="modulepreload" data-first href="src/lifts/sim/bank.js">
+  <link rel="modulepreload" data-first href="src/lifts/sim/gate.js">
+  <link rel="modulepreload" data-first href="src/lifts/sim/machine.js">
+  <link rel="modulepreload" data-first href="src/lifts/sim/order.js">
+  <link rel="modulepreload" data-first href="src/lifts/sim/places.js">
+  <link rel="modulepreload" data-first href="src/lifts/sim/predict.js">
+  <link rel="modulepreload" data-first href="src/lifts/sim/race.js">
+  <link rel="modulepreload" data-first href="src/lifts/sim/ride.js">
+  <link rel="modulepreload" data-first href="src/lifts/sim/riders.js">
+  <link rel="modulepreload" data-first href="src/lifts/sim/rng.js">
+  <link rel="modulepreload" data-first href="src/lifts/sim/rules.js">
+  <link rel="modulepreload" data-first href="src/lifts/sim/spec.js">
+  <link rel="modulepreload" data-first href="src/lifts/sim/trips.js">
+  <link rel="modulepreload" data-first href="src/lifts/view/cabin.js">
+  <link rel="modulepreload" data-first href="src/lifts/view/cages.js">
+  <link rel="modulepreload" data-first href="src/lifts/view/gates.js">
+  <link rel="modulepreload" data-first href="src/lifts/view/hoist.js">
+  <link rel="modulepreload" data-first href="src/lifts/view/index.js">
+  <link rel="modulepreload" data-first href="src/lifts/view/materials.js">
+  <link rel="modulepreload" data-first href="src/lifts/view/parts.js">
+  <link rel="modulepreload" data-first href="src/lifts/view/signals.js">
+  <link rel="modulepreload" data-first href="src/main.js">
+  <link rel="modulepreload" data-first href="src/people/actor.js">
+  <link rel="modulepreload" data-first href="src/people/cast.js">
+  <link rel="modulepreload" data-first href="src/people/index.js">
+  <link rel="modulepreload" data-first href="src/people/material.js">
+  <link rel="modulepreload" data-first href="src/people/model.js">
+  <link rel="modulepreload" data-first href="src/people/pose.js">
+  <link rel="modulepreload" data-first href="src/people/props.js">
+  <link rel="modulepreload" data-first href="src/people/style.js">
+  <link rel="modulepreload" data-first href="src/sound/index.js">
+  <link rel="modulepreload" data-first href="src/sound/kit.js">
+  <link rel="modulepreload" data-first href="src/sound/voices.js">
+  <link rel="modulepreload" data-first href="src/story/days.js">
+  <link rel="modulepreload" data-first href="src/story/index.js">
+  <link rel="modulepreload" data-first href="src/story/slabs.js">
+  <link rel="modulepreload" data-first href="src/ui/hand.js">
+  <link rel="modulepreload" data-first href="src/ui/index.js">
+  <link rel="modulepreload" data-first href="src/ui/lines.js">
+  <link rel="modulepreload" data-first href="src/ui/notebook.js">
+  <link rel="modulepreload" data-first href="src/ui/pencil.js">
+  <link rel="modulepreload" data-first href="src/ui/plate.js">
+  <link rel="modulepreload" data-first href="vendor/three.js">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/building/bake.json">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/building/layers.json">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/building/layout.json">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/0-aux.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/0-day.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/0-lamp.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/0-wear.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/1-aux.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/1-day.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/1-lamp.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/1-wear.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/2-aux.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/2-day.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/2-lamp.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/2-wear.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/3-aux.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/3-day.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/3-lamp.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/3-wear.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/4-aux.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/4-day.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/4-lamp.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/4-wear.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/5-aux.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/5-day.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/5-lamp.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/5-wear.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/6-aux.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/6-day.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/6-lamp.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/6-wear.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/7-aux.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/7-day.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/7-lamp.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/7-wear.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/ext-aux.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/ext-day.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/ext-lamp.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/ext-wear.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/facade-aux.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/facade-day.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/facade-lamp.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/light/facade-wear.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/brass-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/brass.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/brick-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/brick.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/chequer-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/chequer.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/cloth-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/cloth.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/concrete-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/concrete.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/gloss-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/gloss.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/ips-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/ips.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/iron-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/iron.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/leaf-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/leaf.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/mosaic-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/mosaic.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/oilpaint-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/oilpaint.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/paper-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/paper.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/peeled-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/peeled.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/screed-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/screed.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/sheet-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/sheet.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/stone-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/stone.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/stucco-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/stucco.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/teak-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/teak.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/terrazzo-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/terrazzo.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/tileA-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/tileA.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/tileB-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/tileB.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/wall-x.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/mat/wall.webp">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/building/probes.bin">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/building/probes.json">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/building/shell.glb">
+  <link rel="preload" data-first as="image" crossorigin href="assets/building/signs.webp">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/lifts/bijli.glb">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/lifts/bijli.json">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/lifts/cage.glb">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/lifts/machine.glb">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/lifts/moti.glb">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/lifts/moti.json">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/lifts/rani.glb">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/lifts/rani.json">
+  <link rel="preload" data-first as="image" crossorigin href="assets/lifts/tex/bijli_day.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/lifts/tex/bijli_lamp.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/lifts/tex/concrete.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/lifts/tex/floorBijli.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/lifts/tex/floorBijli_n.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/lifts/tex/floorMoti.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/lifts/tex/floorRani.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/lifts/tex/handled.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/lifts/tex/iron.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/lifts/tex/moti_day.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/lifts/tex/moti_lamp.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/lifts/tex/numbers.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/lifts/tex/rani_day.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/lifts/tex/rani_lamp.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/lifts/tex/signs.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/lifts/tex/teak.webp">
+  <link rel="preload" data-first as="image" crossorigin href="assets/lifts/tex/teak_n.webp">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/people/apparao.glb">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/people/clips.bin">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/people/clips.json">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/people/kittu.glb">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/people/manifest.json">
+  <link rel="preload" data-first as="fetch" crossorigin href="assets/rooms/solids.json">
+  <!-- /first -->
 </head>
 <body>
   <canvas id="view" aria-label="Firoza Court, an apartment building with three lifts"></canvas>
+  <div class="plate"><button type="button" class="bell" aria-label="Lift. Ring once."><img src="assets/paper/plate-dark.webp" alt="" fetchpriority="high"><img class="lit" src="assets/paper/plate-lit.webp" alt=""><img class="pressed" src="assets/paper/plate-pressed.webp" alt=""><svg viewBox="0 0 252 376" aria-hidden="true"><g class="needle" style="transform:rotate(-66deg)"><path class="shade" d="M124.4 150L126.6 80L129.4 150Z"/><path d="M123.6 149L125.4 74L127.6 149Z"/><circle cx="125.6" cy="149" r="6"/></g></svg></button><p class="soon">The lift is coming.</p></div>
   <noscript><p style="padding:2em">Liftman is a small film you can play. It needs JavaScript and WebGL.</p></noscript>
   <script type="module" src="src/main.js"></script>
 </body>

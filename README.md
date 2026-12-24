@@ -10,6 +10,7 @@ Live: https://lift.nareshsilla.com
 - `src/story/` holds the seven days, `src/ui/` the notebook and the pencil lines.
 - `src/crowd/`, `src/people/`, `src/building/`, `src/city/` and `src/sound/` are everybody and everything else.
 - `vendor/` holds three.js with its add-ons, N8AO and Rapier. Rebuild it with `npm install && npm run vendor` inside `tools/`.
+- `tools/preload.mjs` writes the list of files the first minute needs into `index.html`. Run it after adding a module.
 - `studio/` has the design notes and the scripts that made the people and the rooms. Credits are in `studio/CREDITS.md`.
 - `legacy/` is the original 2D version, still playable at `/legacy/`.
 
