@@ -52,7 +52,9 @@ def reduce(key, model, tris, keepmat, only, drop):
     bpy.ops.object.make_single_user(object=True, obdata=True)
     bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     if len(obs) > 1: bpy.ops.object.join()
-    o = bpy.context.view_layer.objects.active; me = o.data
+    o = bpy.context.view_layer.objects.active
+    if o.data.shape_keys: o.shape_key_clear()
+    me = o.data
     # drop the faces of materials we do not keep
     idx = {i: next(j for j, n in enumerate(names) if n == m.name.split('.')[0] or m.name.startswith(n)) for i, m in enumerate(me.materials)}
     import bmesh
@@ -96,10 +98,11 @@ def meshes(want):
 
 def atlas():
     from PIL import Image
-    tiles = {}
+    tiles = {}; want = set(json.load(open(WORK + '/used.json'))); global S, LEAF; S = {k: v for k, v in S.items() if k in want}
+    half = lambda z: max(64, z // 2) if z else 0
     for k, (m, tris, tile, only, drop) in S.items():
         used = set(np.load(f'{WORK}/scan/{k}.npz')['M'].tolist())
-        for i in used: tiles[(m, i)] = max(tiles.get((m, i), 0), tile[i])
+        for i in used: tiles[(m, i)] = max(tiles.get((m, i), 0), half(tile[i]))
     PAGE = 2048; pages = []; where = {}
     order = sorted(tiles.items(), key=lambda a: (-a[1], a[0]))
     # powers of two in descending order fill quadrants exactly

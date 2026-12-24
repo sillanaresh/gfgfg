@@ -5,6 +5,7 @@ import { Light } from './light.js';
 import { shellMaterial, signMaterial, glassMaterial, shadowOnly } from './material.js';
 import { dynamicLight } from './dynamic.js';
 import { doors } from './doors.js';
+import { furnish } from './rooms.js';
 
 const DIR = 'assets/building/';
 export async function create(ctx) {
@@ -24,17 +25,17 @@ export async function create(ctx) {
     m.updateMatrix(); m.drawn = m.material; group.add(m); parts.push(m);
   }
   const leaf = doors(ctx, glb.scene, layers, pics); group.add(...leaf.objects);
-  const seen = { facade: null, floors: null };
+  const seen = { facade: null, floors: null }; let rooms = null; furnish(ctx, group).then((r) => { rooms = r; r.show(seen.floors); }).catch((e) => console.error('rooms', e));
   const api = {
     layout, group, parts, light, door: leaf.door,
     /** facade: draw the street wall. floors: a list, or null for all of them. */
     show({ facade, floors } = {}) {
       if (facade !== undefined && facade !== seen.facade) { seen.facade = facade; light.wantOpen = facade ? 0 : 1; for (const m of parts) if (m.atlas === 'facade') { m.material = facade ? m.drawn : hidden; if (m.kind !== 'facade') m.visible = facade; } }
-      if (floors !== undefined) { seen.floors = floors; for (const m of parts) if (m.floor >= 0) m.visible = !floors || floors.includes(m.floor); }
+      if (floors !== undefined) { seen.floors = floors; for (const m of parts) if (m.floor >= 0) m.visible = !floors || floors.includes(m.floor); rooms?.show(floors); }
     },
     lamp: (floor, room = 'landing') => light.room[floor][room], bell() {}, sign() {},
     update(dt) {
-      light.update(dt); moving.update(); leaf.update(ctx.lifts?.cars, ctx.clock.t, dt);
+      light.update(dt); moving.update(); rooms?.update(dt); leaf.update(ctx.lifts?.cars, ctx.clock.t, dt);
       for (const a of names) { const g = mats[a].userData.own.uGlow.value, l = light.lamps[+a]?.value, n = ctx.env.lamps; if (l) { g[0].copy(l[0]).multiplyScalar(2.4); g[1].copy(l[1]).multiplyScalar(2.4); g[2].copy(l[2]).multiplyScalar(2.4); g[3].copy(l[0]).multiplyScalar(1.6); } g[6].setRGB(3 * n, 2.2 * n, 1.2 * n); g[7].copy(g[6]); }
     },
   };

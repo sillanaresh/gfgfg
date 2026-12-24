@@ -58,7 +58,7 @@ export class Actor {
     this.lieK = clamp(this.lieK + (b.stance === 'lie' ? dt / 1.6 : -dt / 1.4));
     /* gestures and talk sit on top, on the upper half only */
     const saying = t < this.sayUntil, g = b.gesture?.name && GEST[b.gesture.name] ? b.gesture.name : saying ? 'talk' : null;
-    if (g && g !== this.gest && this.gestW < 0.05) { this.gest = g; const l = GEST[g]; this.gclip = l[Math.floor(this.random() * l.length)]; this.gestT = g === 'talk' ? this.random() * 2 : 0; this.glong = g === 'talk' ? 0.72 : 1; }
+    if (g && g !== this.gest && this.gestW < 0.05) { this.gest = g; const l = GEST[g]; this.gclip = l[Math.floor(this.random() * l.length)]; this.gestT = g === 'talk' ? this.random() * 2 : 0; this.glong = g === 'talk' ? 0.34 : ['offer', 'point', 'shrug', 'count'].includes(g) ? 0.6 : 0.85; }
     this.gestW = damp(this.gestW, g && g === this.gest ? this.glong : 0, 0.45, dt); if (this.gestW < 0.01) this.gestW = 0;
     if (this.gestW) { const c = C.all[this.gclip]; this.gestT += dt; let q = this.gestT; if (!c.loop) { const m = c.dur * 2; q %= m; if (q > c.dur) q = m - q; } for (const [a, z] of UP) C.mix(pose, this.gclip, q, this.gestW * (1 - this.walkW * 0.5), a, z); }
 

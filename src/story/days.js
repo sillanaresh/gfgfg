@@ -1,5 +1,5 @@
 // The script. Times, places, words. Kittu is never he or she.
-const quote = (r) => Math.max(1, Math.round(r?.longest ?? 48)), count = (n) => { const w = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'], t = { 2: 'twenty', 3: 'thirty', 4: 'forty', 5: 'fifty', 6: 'sixty', 7: 'seventy', 8: 'eighty', 9: 'ninety' }; if (n <= 20) return w[n]; if (n < 100) return t[Math.floor(n / 10)] + (n % 10 ? `-${w[n % 10]}` : ''); if (n < 120) return `a hundred and ${w[n - 100]}`; return `${n}`; };
+const quote = (r) => Math.max(2, Math.round(r?.longest || 48)), count = (n) => { const w = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'], t = { 2: 'twenty', 3: 'thirty', 4: 'forty', 5: 'fifty', 6: 'sixty', 7: 'seventy', 8: 'eighty', 9: 'ninety' }; if (n <= 20) return w[n]; if (n < 100) return t[Math.floor(n / 10)] + (n % 10 ? `-${w[n % 10]}` : ''); if (n < 120) return `a hundred and ${w[n - 100]}`; return `${n}`; };
 const cap = (s) => s[0].toUpperCase() + s.slice(1), K = (S) => S.ctx.crowd.player;
 /** Kittu at a mark in the lobby, looking at somebody. */
 const lobby = (S, who, { x = 0.35, kx = -0.75, z = -1.75, floor = 0 } = {}) => { const a = S.put(who, floor, x, z, -Math.PI / 2 + 0.35), k = S.put('kittu', floor, kx, z, Math.PI / 2 + 0.35 * -1 + 0.25); k.ry = Math.PI / 2 - 0.3; S.eyes(a, k); return [a, k]; };
@@ -23,10 +23,10 @@ const monday = {
   name: 'Monday', time: 'ten to six', key: 'hand', goal: 26, seconds: 70, walk: false, hint: 'The bell is ringing. Tap whoever rang, then tap the line of the lift you want.', task: 'Tap the person who rang. Three lines appear. Choose one.', button: 'Go down',
   set(S) { S.hour(5.9, 0.6); S.carsAt(7, 3, 5); },
   async before(S) {
-    const [a, k] = bedside(S); await S.wait(0.7); S.two(a, k, { d: 3.0, yaw: 0.15, h: 1.25, aim: 0.95, dur: 14 }); await S.fade(0, 1.2); await S.wait(1.4);
+    const [a, k] = bedside(S); await S.wait(0.7); S.two(a, k, { d: 3.0, yaw: 0.15, dur: 14 }); await S.fade(0, 1.2); await S.wait(1.4);
     await S.say('apparao', 'You took Rani. Good. She doesn\'t like strangers.'); S.face(a, { yaw: 0.5, d: 1.35 }); await S.say('apparao', 'Forty-one years I have brought the lift to people. On Tuesday my knee resigned.');
     S.face(k, { yaw: -0.4 }); await S.say('kittu', 'What did the doctor say?'); S.face(a, { yaw: 0.35, d: 1.25 }); await S.say('apparao', 'Six weeks. The society said Sunday.'); S.face(k, { yaw: -0.4, d: 1.4 }); await S.say('kittu', 'What happens on Sunday?');
-    S.two(a, k, { d: 2.5, yaw: -0.2, h: 1.2, aim: 0.95 }); await S.say('apparao', 'A machine. It will answer the bell by itself.'); await S.say('apparao', 'But a machine can follow only one rule, and nobody has told it which.'); S.gesture(a, 'offer'); k.carry = 'notebook'; await S.wait(1.1);
+    S.two(a, k, { d: 2.5, yaw: -0.2 }); await S.say('apparao', 'A machine. It will answer the bell by itself.'); await S.say('apparao', 'But a machine can follow only one rule, and nobody has told it which.'); S.gesture(a, 'offer'); k.carry = 'notebook'; await S.wait(1.1);
     S.face(a, { yaw: 0.5, d: 1.3 }); await S.say('apparao', 'My rules. Most of them are bad. Find out which.'); await S.say('apparao', 'Go down. The bell will ring. Something has to come.');
   },
   stage(S) { S.hour(7.2, 0.45); S.carsAt(0, 3, 6); S.put('kittu', 0, 2.55, -2.9, -0.5); K(S).carry = 'notebook'; },
@@ -58,7 +58,7 @@ const wednesday = {
   name: 'Wednesday', time: 'half past five', key: 'bus', goal: 26, seconds: 80, crowd: 'evening', seed: 4, book: true, task: 'Look for "on the way" and "after she turns".', button: 'Let her run', hint: 'A lift that is passing you anyway beats a closer one that has to turn round.',
   set(S) { S.hour(17.4, 0.1); S.carsAt(0, 4, 6); },
   async before(S) {
-    const m = S.put('meher', 0, -2.75, -5.0, 0); const { lifts, rig } = S.ctx; const k = S.put('kittu', 0, -1.7, -2.6, -2.6); m.carry = 'satchel'; S.eyes(m, k); S.two(m, k, { d: 3.2, yaw: 0.25, h: 1.1, aim: 0.85 }); for (let f = 1; f < 8; f++) lifts.cars[0].lampOn?.add?.(f); await S.fade(0, 1); await S.wait(1.2);
+    const m = S.put('meher', 0, -2.75, -5.0, 0); const { lifts, rig } = S.ctx; const k = S.put('kittu', 0, -1.7, -2.6, -2.6); m.carry = 'satchel'; S.eyes(m, k); S.two(m, k, { yaw: 0.25, h: 1.25, aim: 1.05, d: 3.0 }); for (let f = 1; f < 8; f++) lifts.cars[0].lampOn?.add?.(f); await S.fade(0, 1); await S.wait(1.2);
     await S.say('kittu', 'Did you press all of them?'); S.face(m, { yaw: 0.3, d: 1.2 }); await S.say('meher', 'Yes.', { dur: 1.5 }); S.face(k, { yaw: -0.3 }); await S.say('kittu', 'Why?', { dur: 1.5 }); S.face(m, { yaw: 0.15, d: 1.0 }); m.mood = 0.9; await S.say('meher', 'To see everybody.'); await S.wait(0.8); void rig;
   },
   stage(S) { S.hour(17.7, 0.1); S.carsAt(0, 4, 6); S.put('kittu', 0, 2.55, -2.9, -0.5); },
@@ -73,7 +73,7 @@ const thursday = {
   name: 'Thursday', time: 'four in the afternoon', key: 'zones', goal: 34, seconds: 80, crowd: 'evening', seed: 9, book: true, task: 'Rani has one and two. Moti three and four. Bijli five and up. Nobody else\'s floors, ever.', button: 'Divide them', hint: 'Rani has a piano in her. Watch what happens to floors one and two.',
   set(S) { S.hour(16.1, 0.35); S.carsAt(0, 3, 5); },
   async before(S) {
-    const p = S.put('philomena', 0, 0.1, -1.7, -1.2), a = S.put('porter', 0, -1.35, -2.75, 0.9), b = S.put('porter2', 0, -3.6, -2.5, 1.2); a.carry = b.carry = null; const piano = S.prop?.('piano', -2.45, 0, -2.75, 0); S.eyes(p, a); S.look(b, p); S.two(p, a, { d: 3.4, yaw: -0.1, h: 1.35, aim: 1.0 }); await S.fade(0, 0.9); await S.wait(1);
+    S.put('kittu', 0, 2.9, -2.9, -0.8); const p = S.put('philomena', 0, 0.1, -1.7, -1.2), a = S.put('porter', 0, -1.35, -2.75, 0.9), b = S.put('porter2', 0, -3.6, -2.5, 1.2); a.carry = b.carry = null; const piano = S.prop?.('piano', -2.45, 0, -2.75, 0); S.eyes(p, a); S.look(b, p); S.two(p, a, { d: 3.4, yaw: -0.1, h: 1.35, aim: 1.0 }); await S.fade(0, 0.9); await S.wait(1);
     await S.say('philomena', 'It is only a small piano.'); S.face(a, { yaw: 0.35, d: 1.5 }); S.gesture(a, 'wipe'); await S.say('porter', 'Madam, it is not.'); await S.wait(0.9); piano?.remove();
   },
   stage(S) { S.hour(16.6, 0.4); S.carsAt(0, 3, 5); S.put('kittu', 0, 2.55, -2.9, -0.5); },
