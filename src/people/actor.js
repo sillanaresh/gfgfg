@@ -26,7 +26,7 @@ export class Actor {
     }
     this.group.scale.setScalar(scale); this.material = material;
     const r = (k) => { const s = Math.sin((seed + k) * 91.7) * 43758.5; return s - Math.floor(s); }; this.rnd = r; this.roll = seed * 100;
-    this.phase = r(1); this.t = r(2) * 40; this.idle = this.style.idle[Math.floor(r(3) * this.style.idle.length)]; this.idle2 = null; this.idleK = 0; this.nextIdle = 5 + r(4) * 14;
+    this.phase = r(1); this.t = r(2) * 40; { const calm = this.style.idle.filter((n) => !n.startsWith('wait')); this.idle = calm[Math.floor(r(3) * calm.length)] ?? 'idle_neutral'; } this.idle2 = null; this.idleK = 0; this.nextIdle = 5 + r(4) * 14;
     this.walkW = 0; this.runW = 0; this.gest = null; this.gestW = 0; this.gestT = 0; this.sitK = 0; this.floorK = 0; this.lieK = 0; this.y = body.pos[1]; this.bob = 0; this.bobV = 0; this.lean = 0; this.leanA = 0; this.drop = 0;
     this.feet = ['L', 'R'].map((s) => ({ s, on: false, x: 0, z: 0, ry: 0, ox: 0, oz: 0, or: 0, step: 1, x0: 0, z0: 0, r0: 0, fresh: true, g: 0 }));
     this.yaw = 0; this.pitch = 0; this.eyeX = 0; this.eyeY = 0; this.blink = 1 + r(5) * 4; this.talk = 0; this.sayUntil = 0; this.mouth = 0; this.saccade = 0; this.restless = r(6) * 10;
@@ -42,9 +42,13 @@ export class Actor {
     this.walkW = damp(this.walkW, seated ? 0 : clamp(V / (0.6 * Vc)), V > 0.05 ? 0.22 : 0.3, dt); if (this.walkW < 0.004) this.walkW = 0;
     const run = C.all[S.run], Vr = max(0.8, run.speed * L); this.runW = damp(this.runW, S.run !== S.walk ? ease((V - max(1.75, Vc * 1.35)) / 0.7) : 0, 0.35, dt); if (this.runW < 0.004) this.runW = 0;
     const cyc = lerp(V / (Vc * max(0.6, min(1, V / (0.6 * Vc) || 1)) * walk.dur), V / (max(Vr, V * 0.72) * run.dur), this.runW); this.phase = (this.phase + dt * (V > 0.03 ? max(cyc, 0.32 / walk.dur) : 0)) % 1;
-    if (this.t > this.nextIdle && S.idle.length > 1 && !this.idle2) { this.idle2 = S.idle[(S.idle.indexOf(this.idle) + 1 + Math.floor(this.random() * (S.idle.length - 1))) % S.idle.length]; this.idleK = 0; }
+    /* Calm poses hold; a "wait" recording is a fidget: craning to look, shifting about, played once and softened, then calm again. */
+    if (this.t > this.nextIdle && S.idle.length > 1 && !this.idle2) { this.idle2 = S.idle[(S.idle.indexOf(this.idle) + 1 + Math.floor(this.random() * (S.idle.length - 1))) % S.idle.length]; this.idleK = 0; this.idleT = 0; }
     C.mix(pose, this.idle, this.t, 1);
-    if (this.idle2) { this.idleK += dt / 1.1; C.mix(pose, this.idle2, this.t, ease(this.idleK)); if (this.idleK >= 1) { this.idle = this.idle2; this.idle2 = null; this.nextIdle = this.t + 7 + this.random() * 16; } }
+    if (this.idle2) {
+      const fid = this.idle2.startsWith('wait'), d = C.all[this.idle2].dur; this.idleT += dt; if (fid) this.idleK = clamp(min(this.idleT, d * 0.96 - this.idleT) / 1.2); else this.idleK = clamp(this.idleT / 1.1); C.mix(pose, this.idle2, fid ? this.idleT : this.t, ease(this.idleK) * (fid ? 0.6 : 1));
+      if (fid ? this.idleT > d * 0.95 : this.idleK >= 1) { if (!fid) this.idle = this.idle2; this.idle2 = null; this.nextIdle = this.t + 6 + this.random() * 14; }
+    }
     if (this.walkW) C.mix(pose, S.walk, this.phase * walk.dur, this.walkW);
     if (this.runW) C.mix(pose, S.run, this.phase * run.dur, this.runW * this.walkW);
     /* sitting: the recording of someone lowering themselves, then their usual seat */
@@ -131,11 +135,13 @@ export class Actor {
   arm(side, re, dt) {
     const b = this.body, k = this.scale, { id } = this.model, c = cos(b.ry), s = sin(b.ry), sh = id['uarm' + side], w = ease(re.w); this.reach[side] = w; this.reach[side === 'L' ? 'R' : 'L'] = damp(this.reach[side === 'L' ? 'R' : 'L'], 0, 0.2, dt);
     const dx = re.pos[0] - b.pos[0], dz = re.pos[2] - b.pos[2], x = (dx * c - dz * s) / k, z = (dx * s + dz * c) / k, y = (re.pos[1] - this.y) / k; let ux = x - this.P[sh * 3], uy = y - this.P[sh * 3 + 1], uz = z - this.P[sh * 3 + 2]; const D = hypot(ux, uy, uz) || 1; ux /= D; uy /= D; uz /= D;
-    const tip = 0.165, reach = this.farm + this.hand + tip; this.wantLean = clamp((D - reach * 0.97) * 1.6, 0, 0.42); this.leanDir = atan2(x, z);
-    // The hand comes in flatter than the arm, as hands do.
-    let hx = ux, hy = uy * 0.45, hz = uz; const hl = hypot(hx, hy, hz); hx /= hl; hy /= hl; hz /= hl; const o = side === 'L' ? 1 : -1;
-    this.two('uarm' + side, 'farm' + side, 'hand' + side, null, x - hx * tip, y - hy * tip, z - hz * tip, o * 0.5, -1, -0.5, w);
-    const H = id['hand' + side], J = this.model.J, f = id['middle1' + side]; qrot(v2, 0, this.R, H * 4, J[f * 3] - J[H * 3], J[f * 3 + 1] - J[H * 3 + 1], J[f * 3 + 2] - J[H * 3 + 2]); qfrom(q1, 0, v2[0], v2[1], v2[2], hx, hy, hz); q3.fill(0); q3[3] = 1; qnlerp(q3, 0, q1, 0, w); qmul(q2, 0, q3, 0, this.R, H * 4); qset(this.R, H * 4, q2, 0);
+    const { J } = this.model, H = id['hand' + side], o = side === 'L' ? 1 : -1, F = id['index3' + side], G = id['index2' + side], M = id['middle1' + side], reach = this.farm + this.hand + 0.165; this.wantLean = clamp((D - reach * 0.97) * 1.6, 0, 0.42); this.leanDir = atan2(x, z);
+    // The hand comes in flatter than the arm, palm down, and it is the tip of the first finger that arrives.
+    let hx = ux, hy = uy * 0.45, hz = uz; const hl = hypot(hx, hy, hz); hx /= hl; hy /= hl; hz /= hl;
+    qfrom(q1, 0, J[M * 3] - J[H * 3], J[M * 3 + 1] - J[H * 3 + 1], J[M * 3 + 2] - J[H * 3 + 2], hx, hy, hz); qrot(v1, 0, q1, 0, -o, -0.15, -0.1);
+    const px = -o * 0.35 * hz, pz = o * 0.35 * hx, cx = v1[1] * pz - v1[2] * -1, cy = v1[2] * px - v1[0] * pz, cz = v1[0] * -1 - v1[1] * px, along = v1[0] * hx + v1[1] * hy + v1[2] * hz, al2 = px * hx - hy + pz * hz, turn = atan2(cx * hx + cy * hy + cz * hz, v1[0] * px - v1[1] + v1[2] * pz - along * al2);
+    qaxis(q2, 0, hx, hy, hz, turn); qmul(q3, 0, q2, 0, q1, 0); const e = 0.9; qrot(v2, 0, q3, 0, J[F * 3] - J[H * 3] + (J[F * 3] - J[G * 3]) * e, J[F * 3 + 1] - J[H * 3 + 1] + (J[F * 3 + 1] - J[G * 3 + 1]) * e, J[F * 3 + 2] - J[H * 3 + 2] + (J[F * 3 + 2] - J[G * 3 + 2]) * e);
+    this.two('uarm' + side, 'farm' + side, 'hand' + side, null, x - v2[0], y - v2[1], z - v2[2], o * 3.2, -1.6, -0.6, w); qnlerp(this.R, H * 4, q3, 0, w);
   }
   reachOff(dt) { this.wantLean = 0; for (const s of 'LR') this.reach[s] = damp(this.reach[s], 0, 0.25, dt); }
 
