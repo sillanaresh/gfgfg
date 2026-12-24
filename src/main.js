@@ -44,13 +44,21 @@ function frame(now) {
   const ms = now - last; last = now;
   const dt = Math.min(ms / 1000, 0.1);
   stage.watch(ms);
-  clock.dt = clock.paused ? 0 : dt; clock.t += clock.dt;
+  turn(clock.paused ? 0 : dt);
+  ctx.rig.update(dt);
+  finish();
+}
+function turn(dt) {
+  clock.dt = dt; clock.t += dt;
   left += clock.dt * clock.speed;
   for (let n = 0; left >= STEP && n < 40; n++) { clock.sim += STEP; left -= STEP; for (const k of RUN) ctx[k].step?.(STEP); }
   if (left > STEP) left = 0;
   clock.alpha = left / STEP;
   for (const k of RUN) ctx[k].update?.(clock.dt);
-  ctx.rig.update(dt);
+}
+/** For filming tests: with the clock paused, move the world on by exactly this many seconds. */
+ctx.crank = (seconds) => { for (let n = Math.round(seconds * 60); n > 0; n--) turn(STEP); };
+function finish() {
   for (const k of RUN) ctx[k].late?.(clock.dt);
   const p = ctx.rig.now, wide = Math.exp(p.h) * Math.max(1, stage.camera.aspect) * 0.62;
   stage.aimSun(ctx.env.sunDir, centre.copy(p.at), T.MathUtils.clamp(wide, 6, 30));
