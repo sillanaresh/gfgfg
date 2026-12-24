@@ -25,6 +25,10 @@ export async function create(ctx) {
     m.updateMatrix(); m.drawn = m.material; group.add(m); parts.push(m);
   }
   const leaf = doors(ctx, glb.scene, layers, pics); group.add(...leaf.objects);
+  // After dark the name stands black against a blue-green tube light that has never been quite well.
+  const neon = new T.Mesh(new T.PlaneGeometry(1.14, 16.7), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, uniforms: { uOn: { value: 0 }, uTime: { value: 0 } }, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 vU; uniform float uOn,uTime;
+    void main(){ float side=abs(vU.x-.5)*2., y=vU.y*16.7, w=0.; for(int i=0;i<3;i++){ float d=y-(i==0?.55:i==1?8.4:16.2); w+=exp(-d*d*.22); } float bad=step(5.6,y)*step(y,7.0), f=1.-bad*step(.55,fract(sin(floor(uTime*11.)*12.99)*437.5))*step(.72,sin(uTime*.7)); float tube=exp(-pow((side-.93)*16.,2.)); gl_FragColor=vec4((vec3(.10,.62,.54)*(.55+.5*(1.-side*side))+vec3(1.,.7,.36)*w*.55+vec3(.35,1.6,1.4)*tube)*uOn*f,1.); }` }));
+  neon.position.set(-12.37, 18.55, -0.325); neon.visible = false; group.add(neon);
   const seen = { facade: null, floors: null }; let rooms = null; furnish(ctx, group).then((r) => { rooms = r; r.show(seen.floors); }).catch((e) => console.error('rooms', e));
   const api = {
     layout, group, parts, light, door: leaf.door,
@@ -35,7 +39,7 @@ export async function create(ctx) {
     },
     lamp: (floor, room = 'landing') => light.room[floor][room], bell() {}, sign() {},
     update(dt) {
-      light.update(dt); moving.update(); rooms?.update(dt); leaf.update(ctx.lifts?.cars, ctx.clock.t, dt);
+      light.update(dt); moving.update(); rooms?.update(dt); neon.material.uniforms.uOn.value = ctx.env.lamps * 0.4; neon.material.uniforms.uTime.value = ctx.clock.t; neon.visible = ctx.env.lamps > 0.02; leaf.update(ctx.lifts?.cars, ctx.clock.t, dt);
       for (const a of names) { const g = mats[a].userData.own.uGlow.value, l = light.lamps[+a]?.value, n = light.inner ?? ctx.env.lamps; if (l) { g[0].copy(l[0]).multiplyScalar(2.4); g[1].copy(l[1]).multiplyScalar(2.4); g[2].copy(l[2]).multiplyScalar(2.4); g[3].copy(l[0]).multiplyScalar(1.6); } g[6].setRGB(3 * n, 2.2 * n, 1.2 * n); g[7].copy(g[6]); }
     },
   };
