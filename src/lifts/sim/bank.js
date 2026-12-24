@@ -10,6 +10,8 @@ import { SLOTS } from './places.js';
 import { rng } from './rng.js';
 
 export const PATIENCE = 80;          // after this long somebody stops being one of many
+// At a busy floor somebody is always just arriving. After LONGEST with anybody aboard the liftman lets nobody else in, and the rest ring again.
+const LONGEST = 16;
 const STAY = 1.1, LINGER = 5;        // a gate stays back at least this long; and this long for someone who rang and is walking over
 const idOf = (who) => (who && typeof who === 'object' ? who.id : who);
 const quiet = () => {};
@@ -22,7 +24,7 @@ export class Bank {
       const y = FLOOR_Y[start[i]];
       return {
         i, id: sp.id, x: sp.x, y, v: 0, a: 0, floor: start[i], dir: 0, state: 'idle', gate: 0, load: 0, kg: 0, stops: new Set(), riders: [], lamp: 1, shake: [0, 0],
-        inside: new Set(), orders: new Set(), target: null, holds: new Map(), held: 0, wait: 0, still: 0, quietFor: 0, brake: 1, wheel: 0, cw: 0, guessed: null, landingFrom: null, metres: 0, starts: 0, opened: 0,
+        inside: new Set(), orders: new Set(), target: null, holds: new Map(), packed: false, stood: 0, held: 0, wait: 0, still: 0, quietFor: 0, brake: 1, wheel: 0, cw: 0, guessed: null, landingFrom: null, metres: 0, starts: 0, opened: 0,
         bank: this, m: new Machine(sp, y), cg: new Gate(sp), lg: Array.from({ length: FLOORS }, () => new Gate(sp)),
       };
     });
@@ -36,7 +38,7 @@ export class Bank {
   }
 
   // ---- what each lift has been asked to do --------------------------------------------------
-  full(car, kg = 0) { return car.load >= SPEC[car.i].holds || car.kg + kg > SPEC[car.i].rated * 1.02; }
+  full(car, kg = 0) { return car.packed || car.load >= SPEC[car.i].holds || car.kg + kg > SPEC[car.i].rated * 1.02; }
   oldest(car) { let o = null; for (const c of this.calls) if (c.car === car.i && !c.here && this.t - c.at > PATIENCE && (!o || c.at < o.at)) o = c; return o; }
   jobs(car, { but = null, evenFull = false } = {}) {
     const j = { inside: new Set(car.inside), any: new Set(car.orders), up: new Set(), down: new Set() };
@@ -128,7 +130,7 @@ export class Bank {
     if (this.rule.strict && call.car !== i) return false;
     return this.rule.anyone || this.rule.hand || !call.dir || car.dir === 0 || car.dir === call.dir;
   }
-  room(i, person = {}) { const car = this.cars[i], sp = SPEC[i]; return car.load + (person?.takes ?? 1) <= sp.holds && car.kg + (person?.kg ?? 62) <= sp.rated * (person?.freight ? 1.6 : 1.02); }
+  room(i, person = {}) { const car = this.cars[i], sp = SPEC[i]; return !car.packed && car.load + (person?.takes ?? 1) <= sp.holds && car.kg + (person?.kg ?? 62) <= sp.rated * (person?.freight ? 1.6 : 1.02); }
   /** Steps in. Returns a place to stand, or null when there is no room or the gate is not open. */
   enter(i, person) {
     const car = this.cars[i], id = idOf(person), P = typeof person === 'object' ? person : { id };
@@ -231,6 +233,7 @@ export class Bank {
       case 'opening': if (car.cg.open > 0.75 && car.lg[car.floor].open > 0.75) { this.#greet(car); } if (car.cg.wide && car.lg[car.floor].wide) { car.state = 'open'; car.opened++; } break;
       case 'open': {
         this.#greet(car);
+        car.stood += STEP; if (car.stood > LONGEST && car.load) car.packed = true;
         car.still += STEP; car.quietFor = inWay ? 0 : car.quietFor + STEP; car.held = inWay ? car.held + STEP : 0;
         const coming = car.still < LINGER && this.calls.some((c) => c.here && c.car === car.i && c.floor === car.floor && this.room(car.i, c.person ?? {}));
         const going = car.still < LINGER && car.riders.some((r) => r.to === car.floor);
@@ -248,7 +251,7 @@ export class Bank {
     m.step(STEP);
     if (car.state === 'moving') car.floor = nearest(m.y);
   }
-  #depart(car, floor) { car.target = floor; car.from = FLOOR_Y[car.floor]; car.dir = Math.sign(floor - car.floor); car.state = 'starting'; car.wait = SPEC[car.i].brakeLift; }
+  #depart(car, floor) { car.target = floor; car.from = FLOOR_Y[car.floor]; car.dir = Math.sign(floor - car.floor); car.state = 'starting'; car.wait = SPEC[car.i].brakeLift; car.packed = false; car.stood = 0; }
 
   step() {
     this.t += STEP; this.tick++;
@@ -277,7 +280,7 @@ export class Bank {
     const car = this.cars[i], sp = SPEC[i];
     car.m = new Machine(sp, FLOOR_Y[floor]); car.cg = new Gate(sp); car.lg = car.lg.map(() => new Gate(sp)); car.rest = undefined;
     Object.assign(car, { floor, state: 'idle', dir: 0, target: null, wait: 0, still: 0, held: 0, guessed: null, lag: null, riders: [], load: 0, kg: 0 });
-    car.inside.clear(); car.orders.clear(); car.holds.clear();
+    car.inside.clear(); car.orders.clear(); car.holds.clear(); car.packed = false; car.stood = 0;
     for (const c of this.calls) if (c.car === i) { c.here = false; c.car = null; }
     this.#publish();
   }

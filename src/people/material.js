@@ -45,7 +45,7 @@ export function personMaterial({ map, normalMap, orm, weave, chain = (m) => m })
       if (wv > 0.) { float e = 1. / 256.; vec2 g = vec2(weave(vec2(e, 0.)) - wh, weave(vec2(0., e)) - wh) * (pSkin > .5 ? .55 : 1.0) * wv; normal = normalize(normal - tbn[0] * g.x - tbn[1] * g.y); }`);
     f = f.replace('#include <metalnessmap_fragment>', 'float metalnessFactor = texelRoughness.b;');
     f = f.replace('#include <aomap_fragment>', /* glsl */`
-      { float ao = texelRoughness.r; vec3 aoc = pSkin > .5 ? pow(vec3(ao), vec3(.72, 1.05, 1.15)) : vec3(ao);
+      { float ao = pCloth > .5 ? max(texelRoughness.r, .5) : texelRoughness.r; vec3 aoc = pSkin > .5 ? pow(vec3(ao), vec3(.72, 1.05, 1.15)) : vec3(ao);
         vec3 amb = reflectedLight.indirectDiffuse / max(material.diffuseColor, vec3(.02)); reflectedLight.indirectDiffuse *= aoc;
         vec3 V = normalize(vViewPosition), R = inverseTransformDirection(reflect(-V, normal), viewMatrix); float nv = saturate(dot(normal, V)), rr = material.roughness;
         vec3 F = material.specularColor + (max(vec3(1. - rr), material.specularColor) - material.specularColor) * pow(1. - nv, 5.);

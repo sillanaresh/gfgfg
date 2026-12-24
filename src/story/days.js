@@ -42,7 +42,7 @@ const monday = {
 /* --- Tuesday --------------------------------------------------------------- */
 const tube = (S, x = 2.45) => { const k = S.put('kittu', 0, x, -2.95, 0.7); S.look(k, null); return k; };
 const tuesday = {
-  name: 'Tuesday', time: 'ten past seven', key: 'nearest', goal: 26, seconds: 80, crowd: 'school', seed: 5, book: true, task: 'The lifts follow this page now. Watch what it counts, and what it does not. You may still overrule it: tap somebody waiting.', button: 'Try it', hint: 'Each line says how many floors away that lift is. The page takes the smallest number.',
+  name: 'Tuesday', time: 'ten past seven', key: 'nearest', goal: 16, seconds: 80, crowd: 'school', seed: 5, book: true, task: 'The lifts follow this page now. Watch what it counts, and what it does not. You may still overrule it: tap somebody waiting.', button: 'Try it', hint: 'Each line says how many floors away that lift is. The page takes the smallest number.',
   set(S) { S.hour(7.1, 0.2); S.carsAt(0, 1, 2); },
   async before(S) { const k = tube(S); S.face(k, { yaw: 0.5, d: 2.1, fov: 26 }); await S.fade(0, 1); await S.wait(1.5); await S.say('apparao', 'So. What did you tell it?'); await S.say('kittu', 'The closest one goes.'); S.face(k, { yaw: 0.2, d: 1.5 }); await S.say('apparao', 'Hm.', { dur: 1.6 }); await S.say('apparao', 'Try.', { dur: 1.5 }); },
   stage(S) { S.hour(7.4, 0.15); S.carsAt(0, 1, 2); S.put('kittu', 0, 2.55, -2.9, -0.5); },
@@ -55,7 +55,7 @@ const tuesday = {
 
 /* --- Wednesday ------------------------------------------------------------- */
 const wednesday = {
-  name: 'Wednesday', time: 'half past five', key: 'bus', goal: 26, seconds: 80, crowd: 'evening', seed: 4, book: true, task: 'Look for "on the way" and "after she turns".', button: 'Let her run', hint: 'A lift that is passing you anyway beats a closer one that has to turn round.',
+  name: 'Wednesday', time: 'half past five', key: 'bus', goal: 34, seconds: 80, crowd: 'evening', seed: 1, book: true, task: 'Look for "on the way" and "after she turns".', button: 'Let her run', hint: 'A lift that is passing you anyway beats a closer one that has to turn round.',
   set(S) { S.hour(17.4, 0.1); S.carsAt(0, 4, 6); },
   async before(S) {
     const m = S.put('meher', 0, -2.75, -5.0, 0); const { lifts, rig } = S.ctx; const k = S.put('kittu', 0, -1.7, -2.6, -2.6); m.carry = 'satchel'; S.eyes(m, k); S.two(m, k, { yaw: 0.25, h: 1.25, aim: 1.05, d: 3.0 }); for (let f = 1; f < 8; f++) lifts.cars[0].lampOn?.add?.(f); await S.fade(0, 1); await S.wait(1.2);
@@ -70,7 +70,7 @@ const wednesday = {
 
 /* --- Thursday -------------------------------------------------------------- */
 const thursday = {
-  name: 'Thursday', time: 'four in the afternoon', key: 'zones', goal: 34, seconds: 80, crowd: 'evening', seed: 9, book: true, task: 'Rani has one and two. Moti three and four. Bijli five and up. Nobody else\'s floors, ever.', button: 'Divide them', hint: 'Rani has a piano in her. Watch what happens to floors one and two.',
+  name: 'Thursday', time: 'four in the afternoon', key: 'zones', goal: 36, seconds: 80, crowd: 'evening', seed: 9, book: true, task: 'Rani has one and two. Moti three and four. Bijli five and up. Nobody else\'s floors, ever.', button: 'Divide them', hint: 'Rani has a piano in her. Watch what happens to floors one and two.',
   set(S) { S.hour(16.1, 0.35); S.carsAt(0, 3, 5); },
   async before(S) {
     S.put('kittu', 0, 2.9, -2.9, -0.8); const p = S.put('philomena', 0, 0.1, -1.7, -1.2), a = S.put('porter', 0, -1.35, -2.75, 0.9), b = S.put('porter2', 0, -3.6, -2.5, 1.2); a.carry = b.carry = null; const piano = S.prop?.('piano', -2.45, 0, -2.75, 0); S.eyes(p, a); S.look(b, p); S.two(p, a, { d: 3.4, yaw: -0.1, h: 1.35, aim: 1.0 }); await S.fade(0, 0.9); await S.wait(1);
@@ -85,7 +85,7 @@ const thursday = {
 
 /* --- Friday ---------------------------------------------------------------- */
 const friday = {
-  name: 'Friday', time: 'half past twelve', key: 'tiffin', goal: 30, seconds: 80, crowd: 'lunch', seed: 16, book: true, task: 'Now the bell asks where you are going. Watch the numbers over their heads.', button: 'Ask them', hint: 'People for the same floor are put in the same lift. Fewer stops for everybody.',
+  name: 'Friday', time: 'half past twelve', key: 'tiffin', goal: 34, seconds: 80, crowd: 'lunch', seed: 8, book: true, task: 'Now the bell asks where you are going. Watch the numbers over their heads.', button: 'Ask them', hint: 'People for the same floor are put in the same lift. Fewer stops for everybody.',
   set(S) { S.hour(12.4, 0.05); S.carsAt(0, 0, 0); },
   async before(S) {
     const [p, k] = lobby(S, 'pandurang', { x: 0.4 }); p.carry = 'tiffins'; S.two(p, k, { d: 3.4, h: 1.5, aim: 1.3 }); await S.fade(0, 0.9); await S.wait(0.8); await S.say('pandurang', 'You let them all get in, and then you ask where they are going?'); S.face(k, { yaw: -0.35 }); await S.say('kittu', 'That is how lifts work.'); S.face(p, { yaw: 0.35, d: 1.5 }); S.gesture(p, 'offer');
@@ -117,7 +117,7 @@ const saturday = {
 const SIX = ['nearest', 'bus', 'zones', 'tiffin', 'soonest', 'hand'];
 export const sundayLine = (key, crossed) => (crossed ? 'I see you have a sense of humour.' : { nearest: 'The sixth floor has written a letter.', bus: 'Nobody complained. Nobody was pleased.', zones: 'The lifts were very tidy.', tiffin: 'I was asked where I was going. In my own building.', soonest: 'I have no remarks.', hand: 'You cannot stand there for forty-one years.' }[key]);
 const sunday = {
-  name: 'Sunday', time: 'the wedding', key: 'soonest', goal: 55, seconds: 90, crowd: 'wedding', seed: 3, book: true, pick: SIX, hint: 'Everybody is going to the terrace. The notebook is open: you can change the page while it runs.',
+  name: 'Sunday', time: 'the wedding', key: 'soonest', goal: 36, seconds: 90, crowd: 'wedding', seed: 1, book: true, pick: SIX, hint: 'Everybody is going to the terrace. The notebook is open: you can change the page while it runs.',
   set(S) { S.hour(18.9, 0); S.carsAt(0, 0, 0); },
   async before(S) { const [r, k] = lobby(S, 'bride', { x: 0.35 }); r.mood = 0.4; S.two(r, k, { d: 3.1, yaw: 0.1 }); await S.fade(0, 1); await S.wait(0.8); await S.say('revathi', 'My whole family is in your lobby.', { body: r }); S.face(k, { yaw: -0.3 }); await S.say('kittu', 'Yes.', { dur: 1.4 }); S.face(r, { yaw: 0.3, d: 1.35 }); await S.say('revathi', 'They are not patient people.', { body: r }); r.mood = 1; S.gesture(r, 'laugh'); await S.wait(1.4); },
   stage(S) { S.hour(19.4, 0); S.carsAt(0, 0, 0); S.put('kittu', 0, 2.55, -2.9, -0.5); },

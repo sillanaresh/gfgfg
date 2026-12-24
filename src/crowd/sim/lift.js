@@ -87,7 +87,8 @@ export function* lift(sim, b, floor, { out = false, ringOnly = false, patience =
 function* wait(sim, b, call, start, limit) {
   const w = b.w, L = sim.lifts, f = call.floor; let near = null, moved = -9, fidget = sim.t + w.rng.range(2, 6), full = -9;
   w.anchor = { x: w.x, z: w.z };
-  const settle = function* (i, beside) { moved = sim.t; near = i; const s = waitingSpot(sim, b, f, i, { beside }); if (Math.hypot(s.x - w.x, s.z - w.z) > 0.25) yield* go(sim, b, s, { turn: false, within: 0.12, patience: 6, gait: 'walk' }); };
+  // Always lets a moment pass: in a packed lobby there may be nowhere better to stand, and asking again at once would never end.
+  const settle = function* (i, beside) { moved = sim.t; near = i; const s = waitingSpot(sim, b, f, i, { beside }); if (Math.hypot(s.x - w.x, s.z - w.z) > 0.25) yield* go(sim, b, s, { turn: false, within: 0.12, patience: 6, gait: 'walk' }); yield; };
   yield* settle(call.car ?? null, false);
   while (true) {
     const waited = sim.t - start; b.impatience = Math.min(1, Math.max(0, waited - 8) / 45);
@@ -99,7 +100,7 @@ function* wait(sim, b, call, start, limit) {
         const got = yield* board(sim, b, i, call); if (got) return 'in'; full = sim.t;
         yield* settle(i, true); continue;
       }
-      if (!g.out.has(b) && (inTheWay(w.x, w.z, w.r) || sim.t - moved > 9)) { yield* settle(i, true); continue; }
+      if (!g.out.has(b) && ((inTheWay(w.x, w.z, w.r) && sim.t - moved > 0.8) || sim.t - moved > 9)) { yield* settle(i, true); continue; }
     } else if (waited > limit && !L.cars.some((c) => c.stops.has(f) && c.floor === f)) return 'stairs';
     // The lift that is coming stops at another gate than the one we are standing at.
     if (!call.here && i !== null && i !== near && sim.t - moved > 2.5) { const c = L.cars[i]; if (Math.abs(c.y - FLOOR_Y[f]) < 5) { yield* settle(i, true); continue; } }
@@ -117,32 +118,40 @@ function fret(sim, b) {
 
 /** Order of getting in: the old first, then whoever is nearest. */
 function myTurn(sim, b, g) {
-  if (g.token || g.out.size) return false; const c = LIFTS[g.i], key = (o) => (g.back.has(o) ? -20 : 0) - (o.w.rank > 1 ? 4 : 0) - (o.w.cast.age > 60 ? 1 : 0) + Math.hypot(o.w.wx - c.x, o.w.wz - GATE_Z); let mine = key(b);
-  for (const o of g.in) if (o !== b && key(o) < mine - 1e-6) return false;
+  if (g.token || g.out.size) return false; const c = LIFTS[g.i], far = (o) => Math.hypot(o.w.wx - c.x, o.w.wz - GATE_Z) > 1.4, off = far(b), key = (o) => (g.back.has(o) ? -20 : 0) - (o.w.rank > 1 ? 4 : 0) - (o.w.cast.age > 60 ? 1 : 0) + Math.hypot(o.w.wx - c.x, o.w.wz - GATE_Z); let mine = key(b);
+  // Whoever is at the gate goes before anybody still crossing the room.
+  for (const o of g.in) if (o !== b) { const f = far(o); if (off && !f) return false; if (off === f && key(o) < mine - 1e-6) return false; }
   for (const o of g.back) if (o !== b && !g.in.has(o)) return false;
   return true;
 }
 
 function* board(sim, b, i, call) {
   const w = b.w, L = sim.lifts, g = sim.gates[i], space = sim.cars[i], f = b.floor, seat = PLACES[i].length;
+  if (L.cars[i].packed) return false;
   if ([...g.in].filter((o) => !o.w.ride).length + inCar(sim, i).length - g.out.size >= seat) return false;
   const hold = L.hold(i, b); if (hold.ok === false) return false;
   g.in.add(b); let done = false;
   try {
-    const quick = w.cast.speed > 0.6 ? 1 : 3, gone = () => L.cars[i].floor !== f || !['open', 'opening'].includes(L.cars[i].state);
+    const quick = w.cast.speed > 0.6 ? 1 : 3, late = () => L.cars[i].packed && !g.back.size, gone = () => L.cars[i].floor !== f || !['open', 'opening'].includes(L.cars[i].state);
     // Whoever is at the gate gives it a hand.
     if (!g.hand && L.cars[i].state === 'opening' && Math.hypot(w.x - LIFTS[i].x, w.z - GATE_Z) < 1.1) handOnGate(sim, b, i);
     if (inTheWay(w.x, w.z, w.r, 0.95) && g.out.size) { const s = waitingSpot(sim, b, f, i, { beside: true }); yield* go(sim, b, s, { turn: false, within: 0.15, patience: 5 }); }
-    const turn = yield* until(sim, () => gone() || (steady(sim, i, f) && myTurn(sim, b, g)), 45);
-    if (!turn || gone()) return false;
+    const now = () => gone() || late() || (steady(sim, i, f) && myTurn(sim, b, g) && (sim.t - t0 > 5 || Math.hypot(w.x - c.x, w.z - GATE_Z) < 1.4)), c = LIFTS[i], t0 = sim.t; let near = -9, turn = false;
+    // While one gets in, the next few come up to the gate behind them, unless somebody is still getting out.
+    for (const end = sim.t + 45; sim.t < end && !(turn = now()); ) {
+      if (sim.t - near > 1.5 && !g.out.size && steady(sim, i, f) && Math.hypot(w.x - c.x, w.z - GATE_Z) > 1.15) { const s = sim.freeSpot(f, c.x + (w.x < c.x ? -0.2 : 0.2), GATE_Z + 0.98, w.r, { but: b, within: 0.9, ok: (x, z) => z > GATE_Z + 0.9 }); if (s && Math.hypot(s.x - w.x, s.z - w.z) > 0.3) yield* go(sim, b, { floor: f, ...s }, { turn: false, within: 0.15, patience: 2.5, done: now, ask: true }); near = sim.t; }
+      yield;
+    }
+    if (!turn || gone() || late()) return false;
     g.token = b; g.since = sim.t;
     const E = { x: LIFTS[i].x + doorOut(space).x, z: GATE_Z + 0.44, floor: f };
-    const lined = () => w.z < GATE_Z + 0.62 && space.exact(w.x - space.ox, w.z - space.oz) > w.r + 0.004;
-    if (!lined() && !(yield* go(sim, b, E, { turn: false, within: 0.07, patience: 5 * quick, done: lined }))) return false;
+    const lined = () => w.z < GATE_Z + 0.62 && Math.abs(w.x - E.x) < 0.3 && space.exact(w.x - space.ox, w.z - space.oz) > w.r + 0.004;
+    if (!lined()) yield* go(sim, b, E, { turn: false, within: 0.07, patience: 2.6 * quick, done: lined, ask: true, there: true });
+    if (!lined()) return false;
     if (space.exact(w.x - space.ox, w.z - space.oz) < w.r + 0.002 || gone()) return false;
     let at = null;
-    for (const end = sim.t + 5; sim.t < end && !at?.path; ) { at = findPlace(sim, i, b, Math.abs(call.to - f)); if (!at) break; if (at.shift) { shuffle(sim, i, at.shift, b); yield* seconds(sim, 0.35); } }
-    if (!at?.path || !L.room(i, b)) return false;
+    for (const end = sim.t + 2.5; sim.t < end && !at?.path; ) { at = findPlace(sim, i, b, Math.abs(call.to - f)); if (!at) break; if (at.shift) { shuffle(sim, i, at.shift, b); yield* seconds(sim, 0.35); } }
+    if (!at?.path || !L.room(i, b)) { if (inCar(sim, i).length) L.cars[i].packed = true; return false; }   // one who cannot fit is the sign for everybody
     // Over the sill. From here on b belongs to the car.
     if (w.space !== sim.floors[f]) throw new Error(`${b.id} boards from ${w.space.id} floor ${b.floor}`);
     w.busy = true; w.space = space; w.x -= space.ox; w.z -= space.oz; w.anchor = { x: w.x, z: w.z };

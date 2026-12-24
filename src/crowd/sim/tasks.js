@@ -56,18 +56,18 @@ export function gesture(sim, b, name) {
 }
 
 /** Walks to a place on any floor, by the stairs if it is on another one. False if it cannot be done. */
-export function* go(sim, b, to, { gait = null, within = 0.05, turn = true, patience = 40, sideways = false, done = null, claim = true } = {}) {
+export function* go(sim, b, to, { gait = null, within = 0.05, turn = true, patience = 40, sideways = false, done = null, claim = true, ask = false, there = false } = {}) {
   if (!to) return false;
   const w = b.w; yield* rise(sim, b);
   if (b.car != null || w.space.kind === 'car') { const { getOut } = yield* leaving(sim, b); if (!getOut) return false; }
   if (to.floor !== b.floor && to.byLift) { if ((yield* lift(sim, b, to.floor)) === false) return false; }
   const g = gait ?? b.gait; w.top = w.pace[g] ?? w.pace.walk; b.gait = g; w.sideways = sideways;
   // Somebody else may be standing exactly there, or be on their way to it.
-  let spot = sim.isFree(to.floor, to.x, to.z, w.r, { but: b, room: 0.01 }) ? to : { ...to, ...(sim.freeSpot(to.floor, to.x, to.z, w.r, { but: b, within: 1.6 }) ?? {}) };
+  let spot = there || sim.isFree(to.floor, to.x, to.z, w.r, { but: b, room: 0.01 }) ? to : { ...to, ...(sim.freeSpot(to.floor, to.x, to.z, w.r, { but: b, within: 1.6 }) ?? {}) };
   const mine = sim.claim(b, spot.floor, spot.x, spot.z);
   try {
     let path = plan(sim, b, spot, { avoid: false }); if (!path) { path = plan(sim, b, spot, { avoid: true }); if (!path) { w.why = 'no way'; return false; } }
-    setPath(b, path, done ? { stop: false } : {}); w.fresh = true;
+    setPath(b, path, done ? { stop: false } : {}); w.fresh = true; if (ask) sim.excuse(b);
     let tries = 0, end = sim.t + patience + w.path.length / w.top * 1.6;
     w.held = 0;
     while (true) {
@@ -80,7 +80,7 @@ export function* go(sim, b, to, { gait = null, within = 0.05, turn = true, patie
         tries++; sim.stats.replans++; w.lag = 0;
         sim.excuse(b);
         if (tries % 4 === 3) { sim.stats.stuck++; yield* stepBack(sim, b); }
-        if (!sim.isFree(spot.floor, spot.x, spot.z, w.r, { but: b, room: 0, claims: false })) { const s = sim.freeSpot(spot.floor, spot.x, spot.z, w.r, { but: b, within: 1.6 }); if (s) { spot = { ...spot, ...s }; mine.x = s.x; mine.z = s.z; } }
+        if (!there && !sim.isFree(spot.floor, spot.x, spot.z, w.r, { but: b, room: 0, claims: false })) { const s = sim.freeSpot(spot.floor, spot.x, spot.z, w.r, { but: b, within: 1.6 }); if (s) { spot = { ...spot, ...s }; mine.x = s.x; mine.z = s.z; } }
         path = plan(sim, b, spot, { avoid: true }) ?? plan(sim, b, spot);
         if (path) { setPath(b, path, done ? { stop: false } : {}); w.fresh = true; }
       }
