@@ -102,12 +102,12 @@ export class Actor {
       if (f.fresh || hypot(f.x - wx, f.z - wz) > 1) { f.x = wx; f.z = wz; f.ry = yaw; f.fresh = false; f.on = true; f.step = 1; f.ox = f.oz = f.or = 0; }
       if (moving || f.walking && f.step >= 1 && moving) {
         const on = clip.foot[i].some(([a, z1]) => (this.phase >= a && this.phase < z1) || (this.phase + 1 >= a && this.phase + 1 < z1)), err = hypot(f.x - wx, f.z - wz); f.step = 1;
-        if (on && !f.on) { f.on = true; f.x = wx + f.ox; f.z = wz + f.oz; f.ry = yaw + f.or; } else if (!on || err > 0.34 * k) f.on = false;
+        if (on && !f.on) { this.onStep?.(wx, this.y, 1); f.on = true; f.x = wx + f.ox; f.z = wz + f.oz; f.ry = yaw + f.or; } else if (!on || err > 0.34 * k) f.on = false;
         if (f.on) { f.ox = f.x - wx; f.oz = f.z - wz; f.or = wrap(f.ry - yaw); } else { const e = Math.exp(-dt * 11); f.ox *= e; f.oz *= e; f.or *= e; f.x = wx + f.ox; f.z = wz + f.oz; f.ry = yaw + f.or; }
       } else {
         const err = hypot(f.x - wx, f.z - wz), turn = abs(wrap(f.ry - yaw)); f.on = true;
         if (f.step >= 1 && other.step >= 1 && (err > 0.085 * k || turn > 0.42) && this.sitK < 0.6) { f.step = 0; f.x0 = f.x; f.z0 = f.z; f.r0 = f.ry; }
-        if (f.step < 1) { f.step = min(1, f.step + dt / (0.30 + 0.1 * (this.style.sway < 0.7))); const e = ease(f.step); f.x = lerp(f.x0, wx, e); f.z = lerp(f.z0, wz, e); f.ry = f.r0 + wrap(yaw - f.r0) * e; lift = sin(f.step * PI) * 0.055; }
+        if (f.step < 1) { f.step = min(1, f.step + dt / (0.30 + 0.1 * (this.style.sway < 0.7))); const e = ease(f.step); f.x = lerp(f.x0, wx, e); f.z = lerp(f.z0, wz, e); f.ry = f.r0 + wrap(yaw - f.r0) * e; lift = sin(f.step * PI) * 0.055; if (f.step >= 1) this.onStep?.(f.x, this.y, 0.45); }
         f.ox = f.x - wx; f.oz = f.z - wz; f.or = wrap(f.ry - yaw);
       }
       const G = free ? 0 : (ground(b, f.x, f.z, inCar) - this.y) / k; f.g = damp(f.g, G, 0.12, dt);

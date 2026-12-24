@@ -25,7 +25,7 @@ export async function create(ctx) {
     const who = bodyFor(b.who), model = models.get(who)?.model; if (!model) { load(who).catch(() => {}); return null; }
     const mat = personMaterial({ ...model.maps, chain: (m) => look.dynamic(m, { interior: true }) }), own = who === b.who && !cast[b.who]?.extra, paint = own ? null : RECOLOUR[Math.floor((b.seed ?? 0.4) * 997) % RECOLOUR.length];
     if (paint) paint.forEach((c, i) => mat.userData.uniforms.uTint.value[i].setRGB(...c));
-    const a = new Actor(b, model, clips, mat, (cast[b.who]?.height ?? 1.65) / (cast[who]?.height ?? 1.67), b.seed ?? 0.5); scene.add(a.group); return a;
+    const a = new Actor(b, model, clips, mat, (cast[b.who]?.height ?? 1.65) / (cast[who]?.height ?? 1.67), b.seed ?? 0.5); a.onStep = (x, y, w) => ctx.bus.emit('foot', { x, y, w, hard: cast[b.who]?.height > 1.5 ? 1 : 0.7 }); scene.add(a.group); return a;
   }
   bus.on('say', ({ who, body, dur }) => { const b = body ?? ctx.crowd.find?.(who), a = b && actors.get(b); if (a) a.sayUntil = clock.t + (dur ?? 2) * 0.92; });
 
