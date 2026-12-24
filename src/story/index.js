@@ -104,9 +104,9 @@ export async function create(ctx) {
     async crowd(k) { const mine = ++turn; check(); try { await S.fade(1, 0.4); sweep(); mode = 'free'; api.walk = true; shift = crowd.rush(k, { seconds: 90, seed: Math.floor(clock.t) }); ui.stopwatch(shift); rig.section({ cut: true }); ui.buttons({ book: true, skip: true }); let gone = false; api.quit = () => { gone = true; }; S.fade(0, 0.7).catch(() => {}); await until(() => shift.done || gone, 160); if (mine === turn) free(); } catch (e) { if (!(e instanceof Gone)) console.error(e); } },
     async begin() {
       if (saved.settings.quality) stage.setTier(saved.settings.quality); if (params.has('free')) return free(); if (params.has('day')) return start(+params.get('day'));
-      const p = ui.plate(); await Promise.all([ctx.people.ready?.('kittu'), ctx.people.ready?.('apparao')]).catch(() => {}); p.ready(); await p.rung; bus.emit('bell', { floor: 0, i: 0, dir: 1, first: true }); ctx.sound.start?.(); p.remove();
+      const p = ui.plate(); await ctx.arrived; p.ready(); await p.rung; bus.emit('bell', { floor: 0, i: 0, dir: 1, first: true }); ctx.sound.start?.(); p.remove();
       if (saved.seen && (saved.day > 0 || saved.free)) return saved.free ? free() : start(saved.day);
-      const mine = ++turn; sweep(); try { await play(opening); } catch { return; } if (mine !== turn) return; saved.seen = true; keep(); start(0);
+      const mine = ++turn; sweep(); try { await play(opening); } catch { return; } await Promise.resolve(ctx.people.ready?.('apparao')).catch(() => {}); if (mine !== turn) return; saved.seen = true; keep(); start(0);
     },
     update(dt) { const f = stage.film.uFade; if (f.value !== fade.to) { const k = dt * fade.rate; f.value = fade.to > f.value ? Math.min(fade.to, f.value + k) : Math.max(fade.to, f.value - k); } check(); if (framing && scene) { framing.fn(); if (f.value < 0.6 && --framing.n <= 0) framing = null; } const g = scene && rig.mode === 'shot' ? glow : 0, dim = 1 + 0.5 * (env.hour < 7 || env.hour > 18); lamp.intensity += (g * 2.6 * dim - lamp.intensity) * Math.min(1, dt * 8); cool.intensity += (g * 1.3 * dim - cool.intensity) * Math.min(1, dt * 8); if (scene) for (const b of crowd.people) if (b.lookAt) b.look = ctx.people.head(b.lookAt); },
   };

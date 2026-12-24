@@ -15,6 +15,8 @@ export const files = () => JSON.parse(read('tools/first.json'));
 const kind = (f) => (/\.(webp|png|jpg)$/.test(f) ? 'image' : 'fetch');
 export const block = () => [...modules().map((f) => `  <link rel="modulepreload" data-first href="${f}">`), ...files().map((f) => `  <link rel="preload" data-first as="${kind(f)}" crossorigin href="${f}">`)].join('\n');
 if (process.argv[1] === import.meta.filename) {
-  const html = read('index.html'), out = html.replace(/(<!-- first:.*?-->\n)[\s\S]*?(  <!-- \/first -->)/, (_, a, b) => `${a}${block()}\n${b}`);
+  const html = read('index.html'), out = html.replace(/(<!-- first:.*?-->\n)[\s\S]*?(  <!-- \/first -->)/, (_, a, b) => `${a}${block()}\n${b}`)
+    // The plate is part of the page, picture and all, so that no queue can hold it up.
+    .replace(/src="[^"]*"( alt="" data-inline="([^"]+)")/, (_, rest, f) => `src="data:image/webp;base64,${readFileSync(path.join(root, f)).toString('base64')}"${rest}`);
   writeFileSync(path.join(root, 'index.html'), out); console.log(modules().length, 'modules,', files().length, 'files');
 }

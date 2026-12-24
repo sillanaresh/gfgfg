@@ -26,7 +26,7 @@ const ctx = window.app = {
 stage.onTier = (name) => { ctx.quality = name; bus.emit('quality', { name }); };
 ctx.rig.onMode = (mode) => bus.emit('view', { mode });
 
-// The bell waits only for this much. Furniture and the other nineteen people follow once it is here.
+// The bell waits only for this much. Furniture and the other people follow once it is here.
 let arrived; ctx.arrived = new Promise((r) => { arrived = r; });
 if (['dev', 'day', 'free'].some((k) => params.has(k))) document.querySelector('.plate')?.remove();
 
@@ -78,5 +78,5 @@ if (params.has('dev') && !params.has('day') && !params.has('open')) stage.film.u
 if (params.get('view') === 'landing') ctx.rig.landing(+(params.get('floor') ?? 0), { cut: true });
 if (params.get('view') === 'ride') ctx.rig.ride(ctx.lifts.cars[+(params.get('car') ?? 0)], { cut: true });
 document.body.dataset.ready = '';
-Promise.all(['kittu', 'apparao'].map((w) => ctx.people.ready?.(w))).catch(() => {}).finally(arrived);
+Promise.resolve(ctx.people.ready?.('kittu')).catch(() => {}).finally(arrived);
 requestAnimationFrame(frame);
