@@ -77,7 +77,7 @@ export class Actor {
 
     /* --- where the body is ------------------------------------------------- */
     this.y = b.stance === 'stairs' || abs(this.y - b.pos[1]) > 0.004 && !inCar && abs(this.y - b.pos[1]) < 0.6 ? damp(this.y, b.pos[1], 0.28, dt) : b.pos[1];
-    this.fk(); this.legs(dt, ground, V, inCar); if (re) this.arm(side, re, dt); else this.reachOff(dt);
+    this.fk(); this.legs(dt, ground, V, inCar); if (re) this.arm(side, re, dt); else this.reachOff(dt); this.carry(re ? side : null, dt);
     this.rest(near, t, saying, dt); this.write(); this.place();
   }
 
@@ -142,6 +142,19 @@ export class Actor {
     const px = -o * 0.35 * hz, pz = o * 0.35 * hx, cx = v1[1] * pz - v1[2] * -1, cy = v1[2] * px - v1[0] * pz, cz = v1[0] * -1 - v1[1] * px, along = v1[0] * hx + v1[1] * hy + v1[2] * hz, al2 = px * hx - hy + pz * hz, turn = atan2(cx * hx + cy * hy + cz * hz, v1[0] * px - v1[1] + v1[2] * pz - along * al2);
     qaxis(q2, 0, hx, hy, hz, turn); qmul(q3, 0, q2, 0, q1, 0); const e = 0.9; qrot(v2, 0, q3, 0, J[F * 3] - J[H * 3] + (J[F * 3] - J[G * 3]) * e, J[F * 3 + 1] - J[H * 3 + 1] + (J[F * 3 + 1] - J[G * 3 + 1]) * e, J[F * 3 + 2] - J[H * 3 + 2] + (J[F * 3 + 2] - J[G * 3 + 2]) * e);
     this.two('uarm' + side, 'farm' + side, 'hand' + side, null, x - v2[0], y - v2[1], z - v2[2], o * 3.2, -1.6, -0.6, w); qnlerp(this.R, H * 4, q3, 0, w);
+  }
+  /** A bag hangs straight down from a straight arm, held far enough out that it passes the leg and does not go through it. */
+  carry(busy, dt) {
+    const bag = this.held?.bulk, s = this.held?.side; if (!bag || s === busy || ['sit', 'floor', 'lie'].includes(this.body.stance)) { this.out = 0; return; }
+    const { id, J } = this.model, P = this.P, k = this.scale, o = s === 'L' ? 1 : -1, A = id['uarm' + s] * 3, E = id['farm' + s] * 3, H = id['hand' + s] * 3, M = id['middle2' + s] * 3, len = (a, b) => hypot(J[a] - J[b], J[a + 1] - J[b + 1], J[a + 2] - J[b + 2]);
+    const arm = (len(A, E) + len(E, H)) * 0.985, grip = len(H, M) * 0.8, [half, top, low, deep] = bag.map((v) => v / k), z = P[A + 2] + 0.02 + clamp((P[H + 2] - P[A + 2]) * 0.45, -0.14, 0.14), y = P[A + 1] - arm - grip; let need = o * P[A] + 0.03;
+    // The leg on this side, sampled from hip to ankle, with its flesh and its trouser.
+    for (const [a, b, r0, r1] of [['thigh' + s, 'shin' + s, 0.1, 0.068], ['shin' + s, 'foot' + s, 0.068, 0.05]]) for (let i = 0; i <= 6; i++) {
+      const t = i / 6, a3 = id[a] * 3, b3 = id[b] * 3, py = lerp(P[a3 + 1], P[b3 + 1], t), r = lerp(r0, r1, t) + 0.03; if (py > y - top + 0.06 || py < y - low - 0.06 || abs(lerp(P[a3 + 2], P[b3 + 2], t) - z) > deep + r) continue; need = max(need, o * lerp(P[a3], P[b3], t) + r + half);
+    }
+    this.out = this.out ? damp(this.out, need, need > this.out ? 0.05 : 0.3, dt) : need; const side = min(this.out - o * P[A], arm * 0.6), drop = sqrt(arm * arm - side * side);
+    this.two('uarm' + s, 'farm' + s, 'hand' + s, null, P[A] + o * side, P[A + 1] - drop, z, o * 0.5, 0, -1, 1);
+    qfrom(q1, 0, J[M] - J[H], J[M + 1] - J[H + 1], J[M + 2] - J[H + 2], 0, -1, 0.04); qnlerp(this.R, H / 3 * 4, q1, 0, 1);
   }
   reachOff(dt) { this.wantLean = 0; for (const s of 'LR') this.reach[s] = damp(this.reach[s], 0, 0.25, dt); }
 

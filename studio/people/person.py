@@ -146,6 +146,7 @@ def simplify(p):
     for e in ('', '.json', '.out'): os.remove(f + e)
     p.vid, p.vuv, p.lod = vid, vuv, out; p.low = (vid[out[0]], None); p.lowuv = vuv[out[0]]; return p
 
+OUTER = ('cardigan', 'coat', 'jacket', 'waistcoat')
 def bury(parts, reach=.045, poke=.012):
     """Leaves out what lies wholly under cloth, so that nothing can come through a sleeve or a blouse when somebody moves.
     Covered: cloth close outside, or cloth of a later (outer) layer just inside, which means this one has already come through."""
@@ -154,12 +155,12 @@ def bury(parts, reach=.045, poke=.012):
     for i, p in enumerate(parts):
         if getattr(p, 'cloth', False): F = p.F; t = np.r_[F[:, :3], F[F[:, 2] != F[:, 3]][:, [0, 2, 3]]]; T[i] = BVHTree.FromPolygons(p.hi[:len(p.V)].tolist(), t.tolist())
     for i, p in enumerate(parts):
-        if p.card or p.name in ('eyes', 'lashes', 'teeth') or not T: continue
+        if p.card or not T or not (p.name in ('head', 'arms', 'feet', 'torso') or getattr(p, 'cloth', False) and any(parts[j].name in OUTER for j in T if j != i)): continue
         vs = np.unique(p.vid[np.unique(np.concatenate([l.ravel() for l in p.lod]))]); cov = np.zeros(len(p.hi), bool)
         for v in vs:
             o, n = p.hi[v], p.hn[v]
             for j, t in T.items():
-                if j == i: continue
+                if j == i or (getattr(p, 'cloth', False) and parts[j].name not in OUTER): continue      # a shirt hangs outside the trousers: only a coat hides other clothes
                 q, m, _, d = t.ray_cast((o - n * .0005).tolist(), n.tolist(), reach)
                 if q is not None and m @ m > 0 and np.dot(m, n) > .2: cov[v] = True; break
                 if j > i or not getattr(p, 'cloth', False):

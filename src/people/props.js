@@ -19,6 +19,8 @@ const KIT = {
   tiffins: () => { const o = [[at(box(0.46, 0.05, 1.5, 0.008), 0, 0, 0), 0x7b5a38, 0.85], [at(box(0.03, 0.09, 1.5, 0.006), 0.23, 0.04, 0), 0x6a4b2e, 0.85], [at(box(0.03, 0.09, 1.5, 0.006), -0.23, 0.04, 0), 0x6a4b2e, 0.85]]; for (let i = 0; i < 16; i++) o.push([at(cyl(0.066, 0.066, 0.2 + (i * 7 % 3) * 0.02, 14), i % 2 ? 0.1 : -0.1, 0.13, -0.62 + (i >> 1) * 0.177), [0xb9bcc0, 0xa9acae, 0xc4bfae][i % 3], 0.34, 0.85]); return o; },
   frame: () => { const o = []; for (const x of [-0.24, 0.24]) { o.push([at(cyl(0.012, 0.012, 0.78), x, -0.38, 0.2), 0xb4b7ba, 0.35, 0.9], [at(cyl(0.012, 0.012, 0.78), x, -0.38, -0.14), 0xb4b7ba, 0.35, 0.9], [at(cyl(0.017, 0.017, 0.36), x, 0.01, 0.03, Math.PI / 2), 0x35322e, 0.8]); } o.push([at(cyl(0.011, 0.011, 0.48), 0, -0.05, 0.2, 0, 0, Math.PI / 2), 0xb4b7ba, 0.35, 0.9], [at(cyl(0.011, 0.011, 0.48), 0, -0.4, 0.2, 0, 0, Math.PI / 2), 0xb4b7ba, 0.35, 0.9]); return o; },
 };
+// Half as wide, where it starts and ends below the grip, half as long: what has to stay clear of the leg.
+const BULK = { doctorbag: [0.08, 0.1, 0.36, 0.17], briefcase: [0.055, 0.05, 0.39, 0.22], trunk: [0.125, 0.08, 0.42, 0.29], umbrella: [0.036, 0, 0.82, 0.04], lunchbag: [0.066, 0.02, 0.31, 0.07] };
 const built = new Map();
 export function hold(name, actor, look, scene) {
   if (!KIT[name]) return { name, side: null, follow() {}, dispose() {} };
@@ -26,11 +28,11 @@ export function hold(name, actor, look, scene) {
   const g = new T.Group(); for (const [geo, mat] of built.get(name)) { const m = new T.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m); } scene.add(g);
   const b = actor.body, side = b.w?.cast?.side ?? 'R', p = new T.Vector3(), q = new T.Vector3(), centre = ['tiffins', 'frame', 'satchel', 'parcels'].includes(name); let swing = 0, sv = 0;
   return {
-    name, side: centre ? null : side,
+    name, side: centre ? null : side, bulk: BULK[name],
     follow(a) {
       if (name === 'tiffins') { a.joint('head', p); g.position.set(p.x, p.y + 0.24 * a.scale, p.z); g.rotation.set(0, b.ry, 0); return; }
       if (name === 'frame') { g.position.set(b.pos[0] + Math.sin(b.ry) * 0.36, a.y + 0.78, b.pos[2] + Math.cos(b.ry) * 0.36); g.rotation.set(0, b.ry, 0); return; }
-      if (name === 'satchel') { a.joint('spine1', p); g.position.set(p.x - Math.cos(b.ry) * 0.17 * a.scale, p.y - 0.06, p.z + Math.sin(b.ry) * 0.17 * a.scale); g.rotation.set(0, b.ry, 0.05); return; }
+      if (name === 'satchel') { a.joint('spine1', p); g.position.set(p.x - Math.cos(b.ry) * (0.165 * a.scale + 0.055), p.y - 0.06, p.z + Math.sin(b.ry) * (0.165 * a.scale + 0.055)); g.rotation.set(0, b.ry, 0.05); return; }
       if (name === 'parcels') { a.joint('chest', p); g.position.set(p.x + Math.sin(b.ry) * 0.3, p.y - 0.24, p.z + Math.cos(b.ry) * 0.3); g.rotation.set(0, b.ry, 0); return; }
       a.joint('hand' + side, p); a.joint('middle2' + side, q); p.lerp(q, 0.8); const ax = -(b.speed ?? 0) * 0.05; sv += (-(swing - ax) * 60 - sv * 6) / 60; swing += sv / 60; g.position.copy(p); g.rotation.set(name === 'stick' ? 0 : swing, b.ry, 0, 'YXZ');
     },
