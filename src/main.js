@@ -38,7 +38,7 @@ for (const name of MAKE) {
 }
 
 const centre = new T.Vector3();
-let left = 0, last = performance.now();
+let eye = 1, left = 0, last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   const ms = now - last; last = now;
@@ -63,7 +63,9 @@ function finish() {
   const p = ctx.rig.now, wide = Math.exp(p.h) * Math.max(1, stage.camera.aspect) * 0.62;
   stage.aimSun(ctx.env.sunDir, centre.copy(p.at), T.MathUtils.clamp(wide, 6, 30));
   stage.sun.color.copy(ctx.env.sunColor); stage.sun.intensity = ctx.env.sunPower;
-  stage.film.uExposure.value = ctx.env.exposure;
+  // Eyes open up indoors by day, and half shut again when they turn to the sea.
+  const e = stage.camera.matrixWorld.elements, indoors = ctx.rig.mode !== 'section' && e[10] > 0.25 && Math.exp(p.h) < 9 ? 1 : 0;
+  eye += (1 + 0.55 * indoors * (1 - ctx.env.lamps) - eye) * Math.min(1, clock.dt * 2.6); stage.film.uExposure.value = ctx.env.exposure * eye;
   stage.render(clock.t);
 }
 if (params.has('dev') && !params.has('day') && !params.has('open')) stage.film.uFade.value = 0;

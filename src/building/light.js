@@ -31,7 +31,7 @@ this.colour = this.room.map((_, f) => [new T.Color(LANDING[f]), ...ROOMS[f].map(
     this.power = 3.0; this.open = 1; this.west = new T.Color();
   }
   update(dt) {
-    const { env, city, clock } = this.ctx, u = this.shared, dir = env.sunDir, west = this.west.copy(city?.extra?.west ?? env.sky), night = env.lamps;
+    const { env, city, clock } = this.ctx, u = this.shared, dir = env.sunDir, west = this.west.copy(city?.extra?.west ?? env.sky), night = env.lamps, inner = this.inner = Math.max(night, 0.34 + 0.34 * Math.min(1, env.rain * 1.6));   // on a grey day nobody turns the landing lamps off
     u.uTime.value = clock.t; u.uWet.value = env.wet ?? env.rain;
     u.uFront.value.copy(west).lerp(env.sky, 0.45); u.uBack.value.copy(env.horizon).lerp(env.sky, 0.4);
     u.uSunF.value.copy(env.sunColor).multiplyScalar(env.sunPower * Math.max(0, dir.z) * 1.25); u.uSunB.value.copy(env.sunColor).multiplyScalar(env.sunPower * Math.max(0, -dir.z) * 0.35);
@@ -40,6 +40,6 @@ this.colour = this.room.map((_, f) => [new T.Color(LANDING[f]), ...ROOMS[f].map(
     u.uFill.value.copy(west).lerp(env.sky, 0.5).multiplyScalar(1.25 * this.open); const n = 0.03 * night * this.open; u.uFill.value.r += n; u.uFill.value.g += n * 1.1; u.uFill.value.b += n * 1.25;
     this.inside.value.set(10 - 2.5 * this.open, 5);
     this.outside.value[0].set(0xffb066).multiplyScalar(3 * night * this.level);
-    this.room.forEach((r, f) => ['landing', 'west', 'east'].forEach((k, i) => this.lamps[f].value[i].copy(this.colour[f][i]).multiplyScalar(this.power * night * this.level * r[k].on * r[k].flick)));
+    this.room.forEach((r, f) => ['landing', 'west', 'east'].forEach((k, i) => this.lamps[f].value[i].copy(this.colour[f][i]).multiplyScalar(this.power * inner * this.level * r[k].on * r[k].flick)));
   }
 }

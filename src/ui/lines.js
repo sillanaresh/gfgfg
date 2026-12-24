@@ -36,6 +36,8 @@ class Choice {
     if (picked) { const l = this.lines[this.car], c = this.L.ctx.lifts.cars[this.car], n = l.note, p = n?.alpha ? [n.x, n.y, n.width / 2 + 16, n.height / 2 + 9] : null, q = p ?? (() => { const s = this.L.screen(c.x, c.y + 1.1, CAB_FRONT_Z); return s && [s[0], s[1], 24 * this.L.scale + 14, 30 * this.L.scale + 14]; })(); if (q) this.ring.round(...q); this.ring.drawn = smooth(0, 1, (t - 0.95) / 0.35); this.ring.gone = clamp((t - last) / 0.5, 0, 1); }
     if (t > last + 0.55) { this.drop(); return false; } return true;
   }
+  /** Another bell has rung: let go of this one. */
+  hurry() { this.end ??= this.t; }
   drop() { for (const m of this.marks) this.L.pen.drop(m); }
 }
 
@@ -54,7 +56,7 @@ export class Lines {
     if (hand) { if (now) now.choose(car); return; }
     if (car === null) return;                                              // by hand: the lines come when somebody is chosen
     if (now?.stay || !this.shows(call.floor) || (again && now)) return;
-    if (this.open.size > 3) return; this.open.set(call.id, new Choice(this, call, { costs, car }));
+    for (const c of this.open.values()) if (!c.stay && c.t > 0.5) c.hurry(); else if (!c.stay) return; if (this.manual) return; this.open.set(call.id, new Choice(this, call, { costs, car }));
   }
   /** Lines that wait for you. The notes say what the page in force looks at. */
   offer(call, costs = null) {

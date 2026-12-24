@@ -21,7 +21,7 @@ export async function furnish(ctx, parent) {
   return {
     group, meshes, show(floors) { for (const m of meshes) m.visible = !floors || floors.includes(m.floor); },
     update(dt) {
-      t0 += dt;      for (const f of fans) f.rotation.y += f.rate * dt; const l = env.lamps; mats.glow.color.setScalar(0.22 + 2.6 * l);
+      t0 += dt;      for (const f of fans) f.rotation.y += f.rate * dt; const l = ctx.building?.light?.inner ?? env.lamps; mats.glow.color.setScalar(0.22 + 2.6 * l);
       // The tin train: stops for a while now and then, because somebody has to wind it.
       s += dt * 0.42 * Math.min(1, Math.max(0, Math.sin(t0 * 0.21) * 4 + 2.2)); for (const { o, rx, rz, late, x, z } of trains) { const a = s - late * 0.95; o.position.x = x + rx * Math.cos(a); o.position.z = z + rz * Math.sin(a); o.rotation.y = Math.atan2(-rz * Math.cos(a), -rx * Math.sin(a)); }
     },

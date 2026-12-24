@@ -36,7 +36,7 @@ export async function create(ctx) {
     lamp: (floor, room = 'landing') => light.room[floor][room], bell() {}, sign() {},
     update(dt) {
       light.update(dt); moving.update(); rooms?.update(dt); leaf.update(ctx.lifts?.cars, ctx.clock.t, dt);
-      for (const a of names) { const g = mats[a].userData.own.uGlow.value, l = light.lamps[+a]?.value, n = ctx.env.lamps; if (l) { g[0].copy(l[0]).multiplyScalar(2.4); g[1].copy(l[1]).multiplyScalar(2.4); g[2].copy(l[2]).multiplyScalar(2.4); g[3].copy(l[0]).multiplyScalar(1.6); } g[6].setRGB(3 * n, 2.2 * n, 1.2 * n); g[7].copy(g[6]); }
+      for (const a of names) { const g = mats[a].userData.own.uGlow.value, l = light.lamps[+a]?.value, n = light.inner ?? ctx.env.lamps; if (l) { g[0].copy(l[0]).multiplyScalar(2.4); g[1].copy(l[1]).multiplyScalar(2.4); g[2].copy(l[2]).multiplyScalar(2.4); g[3].copy(l[0]).multiplyScalar(1.6); } g[6].setRGB(3 * n, 2.2 * n, 1.2 * n); g[7].copy(g[6]); }
     },
   };
   api.show({ facade: false });
